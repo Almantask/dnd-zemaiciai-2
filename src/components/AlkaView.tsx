@@ -21,23 +21,25 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
   }, [onExit]);
 
   return (
-    <div className="relative w-screen h-screen flex flex-col bg-[#15120f] text-amber-100 overflow-hidden">
+    <div className="relative w-screen h-dvh-safe flex flex-col bg-[#15120f] text-amber-100 overflow-hidden">
       {/* Compact Sticky Top Bar */}
       <header className="shrink-0 z-20 border-b border-amber-900/45 bg-[#171310]/95 backdrop-blur-md shadow-[0_4px_20px_rgba(0,0,0,0.45)]">
-        <div className="px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3">
+        <div className="px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2 sm:gap-3">
           <button
             type="button"
             onClick={onExit}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 text-amber-100 text-sm font-readable font-medium transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 text-amber-100 text-xs sm:text-sm font-readable font-medium transition-colors cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-4 h-4 text-amber-300" />
-            <span>Grįžti į miestelį</span>
+            <span className="hidden sm:inline">Grįžti į miestelį</span>
+            <span className="sm:hidden">Miestelis</span>
           </button>
 
-          <div className="hidden sm:flex items-center gap-2 text-amber-200">
+          <div className="flex items-center gap-1.5 sm:gap-2 text-amber-200 min-w-0">
             <Flame className="w-4 h-4 text-amber-400 shrink-0" />
-            <span className="font-display text-sm md:text-base font-bold tracking-wide">
-              Alka · Baltų dievai
+            <span className="font-display text-xs sm:text-sm md:text-base font-bold tracking-wide truncate">
+              <span className="hidden sm:inline">Alka · Baltų dievai</span>
+              <span className="sm:hidden">Alka</span>
             </span>
           </div>
 
@@ -45,9 +47,10 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
             href={BALTIC_GODS_URL}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-stone-900/80 hover:bg-stone-800 border border-stone-700/80 text-stone-200 hover:text-amber-100 text-xs sm:text-sm font-readable font-medium transition-colors"
+            className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-stone-900/80 hover:bg-stone-800 border border-stone-700/80 text-stone-200 hover:text-amber-100 text-xs sm:text-sm font-readable font-medium transition-colors shrink-0"
           >
-            <span className="hidden xs:inline sm:inline">Atidaryti naujame lange</span>
+            <span className="hidden sm:inline">Atidaryti naujame lange</span>
+            <span className="sm:hidden">Atidaryti</span>
             <ExternalLink className="w-3.5 h-3.5 text-amber-300 shrink-0" />
           </a>
         </div>

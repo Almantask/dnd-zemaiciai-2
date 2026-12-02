@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import {
   BookOpen,
   Map as MapIcon,
@@ -25,6 +25,7 @@ import {
 } from '../data/archiveData';
 import { ArchiveEntity, ArchiveEntityCategory, BookSpread, TrophyItem } from '../types';
 import { AmbientEffects } from './AmbientEffects';
+import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
 
@@ -683,55 +684,6 @@ interface ArchiveViewProps {
   onReaderOpenChange?: (open: boolean) => void;
 }
 
-/** Archive illustration is 2752×1536 and drawn with object-cover. */
-const ARCHIVE_IMAGE_ASPECT = 2752 / 1536;
-
-type CoverBox = { left: number; top: number; width: number; height: number };
-
-/**
- * Hotspots are stored as percentages of the painting, then mapped onto the
- * on-screen object-cover rectangle so they stay on the drawn object.
- */
-function useSceneCover() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [box, setBox] = useState<CoverBox>({ left: 0, top: 0, width: 0, height: 0 });
-
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const update = () => {
-      const cw = el.clientWidth;
-      const ch = el.clientHeight;
-      if (!cw || !ch) return;
-
-      if (cw / ch > ARCHIVE_IMAGE_ASPECT) {
-        const height = cw / ARCHIVE_IMAGE_ASPECT;
-        setBox({ left: 0, top: (ch - height) / 2, width: cw, height });
-      } else {
-        const width = ch * ARCHIVE_IMAGE_ASPECT;
-        setBox({ left: (cw - width) / 2, top: 0, width, height: ch });
-      }
-    };
-
-    update();
-    const observer = new ResizeObserver(update);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  return { ref, box };
-}
-
-function placeHotspot(box: CoverBox, x: number, y: number, w: number, h: number) {
-  return {
-    left: box.left + (x / 100) * box.width,
-    top: box.top + (y / 100) * box.height,
-    width: (w / 100) * box.width,
-    height: (h / 100) * box.height,
-  };
-}
-
 export const ArchiveView: React.FC<ArchiveViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
@@ -746,6 +698,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   const [bookModalOpen, setBookModalOpen] = useState(false);
   const [currentSpreadIndex, setCurrentSpreadIndex] = useState(defaultBookIndex);
   const [showIllustrationInfo, setShowIllustrationInfo] = useState(false);
+  const [mobileBookTab, setMobileBookTab] = useState<'text' | 'illustration'>('text');
 
   // Navigation stack of opened object pages inside the Chronicle Book
   const [entityHistory, setEntityHistory] = useState<string[]>([]);
@@ -759,6 +712,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     if (!ARCHIVE_ENTITIES[entityId]) return;
     setHoveredEntity(null);
     setShowIllustrationInfo(false);
+    setMobileBookTab('text');
     setEntityHistory((prev) => {
       if (prev[prev.length - 1] === entityId) return prev;
       return [...prev, entityId];
@@ -774,6 +728,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   const returnToSessionSpread = (spreadIdx?: number) => {
     setHoveredEntity(null);
     setShowIllustrationInfo(false);
+    setMobileBookTab('text');
     setEntityHistory([]);
     if (typeof spreadIdx === 'number') {
       setCurrentSpreadIndex(spreadIdx);
@@ -789,12 +744,12 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
 
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
-  const { ref: sceneRef, box: sceneBox } = useSceneCover();
 
   const openBookOnBookmark = () => {
     setCurrentSpreadIndex(defaultBookIndex);
     setEntityHistory([]);
     setHoveredEntity(null);
+    setMobileBookTab('text');
     setBookModalOpen(true);
   };
 
@@ -841,43 +796,110 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
 
   const currentSpread = ARCHIVE_BOOK_SPREADS[currentSpreadIndex];
   const currentMap = ARCHIVE_MAPS[0];
+  const anyOverlayOpen = Boolean(
+    isGlobalMenuOpen || bookModalOpen || mapModalOpen || inTrophyRoom
+  );
 
   return (
-    <div
-      ref={sceneRef}
-      className="relative w-screen h-screen bg-stone-950 overflow-hidden select-none"
+    <PanoramicScene
+      imageSrc={`${import.meta.env.BASE_URL}images/archive.jpg`}
+      imageAlt="Archyvo vidus"
+      aspectRatio={2752 / 1536}
+      initialScrollRatio={0.5}
+      vignetteBackground="radial-gradient(circle at center, transparent 58%, rgba(12, 10, 9, 0.72) 100%)"
+      ambientLayer={<AmbientEffects scene="archive" />}
+      renderHotspots={() => (
+        <>
+          {/* 1. LARGE CHRONICLE BOOK ON TABLE (Middle) */}
+          <div
+            onClick={openBookOnBookmark}
+            onMouseEnter={() =>
+              setHoveredLabel('Didžioji Metraščių Knyga — Prologas ir praėjusių sesijų istorijos')
+            }
+            onMouseLeave={() => setHoveredLabel(null)}
+            style={{ left: '48%', top: '60.5%', width: '15%', height: '11%' }}
+            role="button"
+            tabIndex={0}
+            aria-label="Didžioji Metraščių Knyga"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') openBookOnBookmark();
+            }}
+            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
+          >
+            {showHotspotHints && (
+              <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-amber-900/95 border border-amber-300 text-amber-50 font-display text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform flex items-center gap-1.5">
+                <BookOpen className="w-3.5 h-3.5 text-amber-300" />
+                Metraščių knyga
+              </div>
+            )}
+          </div>
+
+          {/* 2A. WALL MAP IN LEFT CORNER */}
+          <div
+            onClick={openMapsModal}
+            onMouseEnter={() =>
+              setHoveredLabel('LDK žemėlapis — Lietuvos Didžioji Kunigaikštystė, XV a.')
+            }
+            onMouseLeave={() => setHoveredLabel(null)}
+            style={{ left: '2%', top: '28.5%', width: '23%', height: '31.5%' }}
+            role="button"
+            tabIndex={0}
+            aria-label="Sieninis žemėlapis"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') openMapsModal();
+            }}
+            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] group"
+          >
+            {showHotspotHints && (
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-stone-950/90 border border-amber-400/80 text-amber-200 font-display text-xs font-bold whitespace-nowrap shadow-lg group-hover:scale-110 transition-transform flex items-center gap-1.5">
+                <MapIcon className="w-3.5 h-3.5 text-amber-400" />
+                LDK žemėlapis
+              </div>
+            )}
+          </div>
+
+          {/* 3. DOORWAY TO TROPHY ROOM (Right) */}
+          <div
+            onClick={() => setInTrophyRoom(true)}
+            onMouseEnter={() =>
+              setHoveredLabel('Kitas kambarys — Trofėjų ir sesijų prisiminimų muziejus')
+            }
+            onMouseLeave={() => setHoveredLabel(null)}
+            style={{ left: '78.5%', top: '26.5%', width: '17.5%', height: '43%' }}
+            role="button"
+            tabIndex={0}
+            aria-label="Trofėjų kambarys"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') setInTrophyRoom(true);
+            }}
+            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
+          >
+            {showHotspotHints && (
+              <div className="absolute top-6 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-950/95 border border-amber-400 text-amber-100 font-display text-xs font-bold whitespace-nowrap shadow-lg group-hover:scale-110 transition-transform flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5 text-amber-300" />
+                Trofėjų menė →
+              </div>
+            )}
+          </div>
+        </>
+      )}
     >
-      {/* Background Archive Illustration */}
-      <img
-        src={`${import.meta.env.BASE_URL}images/archive.jpg`}
-        alt="Archyvo vidus"
-        className="w-full h-full object-cover object-center"
-        draggable={false}
-      />
-
-      {/* Vignette */}
-      <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(circle at center, transparent 58%, rgba(12, 10, 9, 0.72) 100%)',
-        }}
-      />
-
-      {/* Ambient animations (sunbeams, dust motes, lanterns) */}
-      <AmbientEffects scene="archive" />
-
       {/* Top Left Header & Hints Toggle */}
-      <div className="absolute top-4 left-4 z-30 flex flex-wrap items-center gap-3">
-        <div className="px-4 py-2.5 rounded-xl bg-stone-950/85 border border-amber-700/60 backdrop-blur-md shadow-lg">
-          <div className="flex items-center gap-2.5">
-            <BookOpen className="w-5 h-5 text-amber-400 shrink-0" />
-            <div>
-              <h1 className="font-display text-base md:text-lg font-bold text-amber-200 leading-tight">
+      <div className="absolute top-3 left-3 right-16 sm:top-4 sm:left-4 sm:right-auto z-30 flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-3 pointer-events-none">
+        <div className="pointer-events-auto px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-stone-950/85 border border-amber-700/60 backdrop-blur-md shadow-lg max-w-full">
+          <div className="flex items-center gap-2 sm:gap-2.5">
+            <BookOpen className="w-4 h-4 sm:w-5 sm:h-5 text-amber-400 shrink-0" />
+            <div className="min-w-0">
+              <h1 className="font-display text-sm sm:text-base md:text-lg font-bold text-amber-200 leading-tight truncate">
                 Senolių Archyvas ir Metraščiai
               </h1>
-              <p className="text-xs text-amber-400/80">
-                Paspauskite ant didžiosios knygos, sieninio žemėlapio arba durų į trofėjų kambarį
+              <p className="text-[11px] sm:text-xs text-amber-400/80 leading-snug">
+                <span className="hidden sm:inline">
+                  Paspauskite ant didžiosios knygos, sieninio žemėlapio arba durų į trofėjų kambarį
+                </span>
+                <span className="sm:hidden">
+                  Slinkite archyvą arba pasirinkite apačioje
+                </span>
               </p>
             </div>
           </div>
@@ -885,90 +907,59 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
 
         <button
           onClick={() => setShowHotspotHints((prev) => !prev)}
-          className="flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-900/85 hover:bg-stone-800 border border-amber-700/50 text-amber-200 text-xs font-display tracking-wider uppercase transition-all shadow-md"
+          className="pointer-events-auto flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-lg bg-stone-900/85 hover:bg-stone-800 border border-amber-700/50 text-amber-200 text-[11px] sm:text-xs font-display tracking-wider uppercase transition-all shadow-md"
         >
           <Eye className="w-3.5 h-3.5 text-amber-400" />
           {showHotspotHints ? 'Slėpti žymeklius' : 'Rodyti žymeklius'}
         </button>
       </div>
 
-      {/* 1. LARGE CHRONICLE BOOK ON TABLE (Middle) */}
-      <div
-        onClick={openBookOnBookmark}
-        onMouseEnter={() =>
-          setHoveredLabel('Didžioji Metraščių Knyga — Prologas ir praėjusių sesijų istorijos')
-        }
-        onMouseLeave={() => setHoveredLabel(null)}
-        style={placeHotspot(sceneBox, 48, 60.5, 15, 11)}
-        role="button"
-        tabIndex={0}
-        aria-label="Didžioji Metraščių Knyga"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') openBookOnBookmark();
-        }}
-        className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
-      >
-        {showHotspotHints && (
-          <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-amber-900/95 border border-amber-300 text-amber-50 font-display text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform flex items-center gap-1.5">
-            <BookOpen className="w-3.5 h-3.5 text-amber-300" />
-            Metraščių knyga
-          </div>
-        )}
-      </div>
-
-      {/* 2A. WALL MAP IN LEFT CORNER */}
-      <div
-        onClick={openMapsModal}
-        onMouseEnter={() =>
-          setHoveredLabel('LDK žemėlapis — Lietuvos Didžioji Kunigaikštystė, XV a.')
-        }
-        onMouseLeave={() => setHoveredLabel(null)}
-        style={placeHotspot(sceneBox, 2, 28.5, 23, 31.5)}
-        role="button"
-        tabIndex={0}
-        aria-label="Sieninis žemėlapis"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') openMapsModal();
-        }}
-        className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] group"
-      >
-        {showHotspotHints && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-stone-950/90 border border-amber-400/80 text-amber-200 font-display text-xs font-bold whitespace-nowrap shadow-lg group-hover:scale-110 transition-transform flex items-center gap-1.5">
-            <MapIcon className="w-3.5 h-3.5 text-amber-400" />
-            LDK žemėlapis
-          </div>
-        )}
-      </div>
-
-      {/* 3. DOORWAY TO TROPHY ROOM (Right) */}
-      <div
-        onClick={() => setInTrophyRoom(true)}
-        onMouseEnter={() =>
-          setHoveredLabel('Kitas kambarys — Trofėjų ir sesijų prisiminimų muziejus')
-        }
-        onMouseLeave={() => setHoveredLabel(null)}
-        style={placeHotspot(sceneBox, 78.5, 26.5, 17.5, 43)}
-        role="button"
-        tabIndex={0}
-        aria-label="Trofėjų kambarys"
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') setInTrophyRoom(true);
-        }}
-        className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
-      >
-        {showHotspotHints && (
-          <div className="absolute top-6 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-950/95 border border-amber-400 text-amber-100 font-display text-xs font-bold whitespace-nowrap shadow-lg group-hover:scale-110 transition-transform flex items-center gap-1.5">
-            <Trophy className="w-3.5 h-3.5 text-amber-300" />
-            Trofėjų menė →
-          </div>
-        )}
-      </div>
-
-      {/* Hover Tooltip */}
+      {/* Desktop Hover Tooltip */}
       {hoveredLabel && !bookModalOpen && !mapModalOpen && !inTrophyRoom && (
-        <div className="pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-stone-950/90 border border-amber-500/70 text-amber-100 text-xs md:text-sm font-semibold shadow-xl">
+        <div className="hidden md:block pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-stone-950/90 border border-amber-500/70 text-amber-100 text-xs md:text-sm font-semibold shadow-xl">
           {hoveredLabel}
         </div>
+      )}
+
+      {/* Mobile Bottom Quick-Access Bar (4 compact buttons, zero clipping on 375px+) */}
+      {!anyOverlayOpen && (
+        <nav
+          aria-label="Archyvo veiksmai"
+          className="md:hidden fixed bottom-3 inset-x-3 z-30 grid grid-cols-4 gap-1 p-1.5 rounded-2xl bg-stone-950/90 border border-amber-700/60 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.85)]"
+        >
+          <button
+            type="button"
+            onClick={onExit}
+            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-stone-600/70 text-stone-200 font-display text-[10px] font-bold"
+          >
+            <ArrowLeft className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="truncate max-w-full">Išeiti</span>
+          </button>
+          <button
+            type="button"
+            onClick={openBookOnBookmark}
+            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[10px] font-bold"
+          >
+            <BookOpen className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="truncate max-w-full">Metraščiai</span>
+          </button>
+          <button
+            type="button"
+            onClick={openMapsModal}
+            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-amber-500/50 text-amber-200 font-display text-[10px] font-bold"
+          >
+            <MapIcon className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="truncate max-w-full">Žemėlapis</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setInTrophyRoom(true)}
+            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-amber-950/80 active:bg-amber-900 border border-amber-500/50 text-amber-100 font-display text-[10px] font-bold"
+          >
+            <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="truncate max-w-full">Trofėjai</span>
+          </button>
+        </nav>
       )}
 
       {/* ===================================================================== */}
@@ -990,7 +981,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
 
           {/* Outer non-clipping full-screen wrapper that reserves exact margin for clasps, top tabs & bottom ribbons */}
           <div
-            className="relative w-full h-full max-w-[1780px] max-h-[95vh] px-6 sm:px-10 md:px-12 pt-7 sm:pt-8 pb-4 sm:pb-5 flex items-center justify-center"
+            className="relative w-full h-full max-w-[1780px] max-h-[94dvh] sm:max-h-[95vh] px-1.5 sm:px-10 md:px-12 pt-9 sm:pt-8 pb-2 sm:pb-5 flex items-center justify-center"
             onClick={(e) => e.stopPropagation()}
           >
             {/* =============================================================== */}
@@ -1206,7 +1197,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 <svg
                   key={idx}
                   viewBox="0 0 90 90"
-                  className={`pointer-events-none absolute ${posClass} w-14 h-14 sm:w-20 sm:h-20 z-30 drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)]`}
+                  className={`hidden sm:block pointer-events-none absolute ${posClass} w-14 h-14 sm:w-20 sm:h-20 z-30 drop-shadow-[0_3px_6px_rgba(0,0,0,0.85)]`}
                 >
                   <defs>
                     <linearGradient id={`cornerBrass${idx}`} x1="0" y1="0" x2="1" y2="1">
@@ -1290,7 +1281,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 {/* TOP EDGE PARCHMENT INDEX TABS & ROYAL BLUE RIBBON           */}
                 {/* (Horizontal labels sticking out upwards from top of book)   */}
                 {/* =========================================================== */}
-                <div className="absolute -top-7 sm:-top-8 left-16 sm:left-24 z-30 flex items-end gap-1.5 sm:gap-2">
+                <div className="absolute -top-8 sm:-top-8 left-1.5 right-11 sm:left-24 sm:right-auto z-30 flex items-end gap-1 sm:gap-2 overflow-x-auto no-scrollbar">
                   {ARCHIVE_BOOK_SPREADS.map((spread, idx) => {
                     const isActive = !activeEntity && idx === currentSpreadIndex;
                     return (
@@ -1342,11 +1333,22 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   {/* Iconic Royal-Blue Woven Ribbon Bookmark at the Top */}
                   <div
                     title="Metraščio žymė"
-                    className="w-5 sm:w-6 h-8 sm:h-9 rounded-t-[3px] bg-gradient-to-b from-[#1b2545] via-[#243566] to-[#172242] border border-b-0 border-[#7d6b42] shadow-[0_-3px_8px_rgba(0,0,0,0.7)] flex items-center justify-center shrink-0"
+                    className="hidden sm:flex w-5 sm:w-6 h-8 sm:h-9 rounded-t-[3px] bg-gradient-to-b from-[#1b2545] via-[#243566] to-[#172242] border border-b-0 border-[#7d6b42] shadow-[0_-3px_8px_rgba(0,0,0,0.7)] items-center justify-center shrink-0"
                   >
                     <div className="w-[1px] h-full bg-[#a88f59]/50" />
                   </div>
                 </div>
+
+                {/* Mobile Top-Right Close Button */}
+                <button
+                  type="button"
+                  onClick={() => setBookModalOpen(false)}
+                  title="Užversti knygą (Esc)"
+                  aria-label="Užversti knygą"
+                  className="sm:hidden absolute -top-8 right-1 z-30 w-8 h-8 rounded-t-md bg-gradient-to-b from-[#6e2246] to-[#3b1024] border border-b-0 border-[#876b48] text-[#ebd5b3] flex items-center justify-center shadow-lg"
+                >
+                  <X className="w-4 h-4" />
+                </button>
 
                 {/* =========================================================== */}
                 {/* RIGHT EDGE BURGUNDY RIBBON TAB (Closes Book / Quick Action) */}
@@ -1356,7 +1358,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   type="button"
                   onClick={() => setBookModalOpen(false)}
                   title="Užversti knygą (Esc)"
-                  className="absolute -right-2 sm:-right-3.5 top-[20%] z-30 group focus:outline-none"
+                  className="hidden sm:block absolute -right-2 sm:-right-3.5 top-[20%] z-30 group focus:outline-none"
                 >
                   <div className="w-5 sm:w-6 h-16 sm:h-20 rounded-r-[4px] bg-gradient-to-b from-[#6e2246] via-[#541935] to-[#3b1024] border border-l-0 border-[#876b48] shadow-[0_6px_14px_rgba(0,0,0,0.85)] flex flex-col items-center justify-center gap-1 group-hover:translate-x-0.5 transition-transform">
                     <X className="w-3.5 h-3.5 text-[#ebd5b3] opacity-90 group-hover:scale-110 transition-transform" />
@@ -1374,14 +1376,14 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 {/* =========================================================== */}
                 {/* Faded Red Swallowtail Ribbon Bookmark hanging near bottom spine */}
                 <div
-                  className="pointer-events-none absolute -bottom-4 left-[53%] z-30 w-6 sm:w-7 h-9 sm:h-11 bg-gradient-to-b from-[#5e1f18] via-[#7c2b22] to-[#632019] shadow-[0_6px_12px_rgba(0,0,0,0.85)] rotate-[3deg]"
+                  className="hidden sm:block pointer-events-none absolute -bottom-4 left-[53%] z-30 w-6 sm:w-7 h-9 sm:h-11 bg-gradient-to-b from-[#5e1f18] via-[#7c2b22] to-[#632019] shadow-[0_6px_12px_rgba(0,0,0,0.85)] rotate-[3deg]"
                   style={{
                     clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 50% 78%, 0% 100%)',
                   }}
                 />
 
                 {/* Wide Dark Bronze-Olive Ribbon with Brass Diamond Emblem */}
-                <div className="pointer-events-none absolute -bottom-5 left-[60%] z-30 w-9 sm:w-11 h-12 sm:h-14 bg-gradient-to-b from-[#241f15] via-[#362f20] to-[#211c13] border-x-2 border-[#635438] shadow-[0_8px_16px_rgba(0,0,0,0.95)] rotate-[2deg] flex items-end justify-center pb-2">
+                <div className="hidden sm:flex pointer-events-none absolute -bottom-5 left-[60%] z-30 w-9 sm:w-11 h-12 sm:h-14 bg-gradient-to-b from-[#241f15] via-[#362f20] to-[#211c13] border-x-2 border-[#635438] shadow-[0_8px_16px_rgba(0,0,0,0.95)] rotate-[2deg] items-end justify-center pb-2">
                   <div className="w-4 h-4 rotate-45 border border-[#8c7853] bg-[#453b27] flex items-center justify-center">
                     <div className="w-1.5 h-1.5 rounded-full bg-[#9e8860]" />
                   </div>
@@ -1392,8 +1394,39 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 {/* =========================================================== */}
                 <div
                   onScrollCapture={() => setHoveredEntity(null)}
-                  className="relative w-full h-full grid grid-cols-1 md:grid-cols-2 rounded-[3px] overflow-hidden bg-[#e6dac2] text-[#281b10] shadow-inner"
+                  className="relative w-full h-full flex flex-col md:grid md:grid-cols-2 rounded-[3px] overflow-hidden bg-[#e6dac2] text-[#281b10] shadow-inner"
                 >
+                  {/* Mobile Page Switcher (Text vs Etching Illustration) */}
+                  <div className="md:hidden shrink-0 flex items-center justify-between gap-2 px-3 py-2 bg-[#d9c8a5] border-b border-[#8c6f48]/45">
+                    <div className="inline-flex rounded-md bg-[#c7b38b] p-0.5 border border-[#8c6f48]/50">
+                      <button
+                        type="button"
+                        onClick={() => setMobileBookTab('text')}
+                        className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-wider transition-colors ${
+                          mobileBookTab === 'text'
+                            ? 'bg-[#efe4cc] text-[#2b180a] shadow-sm'
+                            : 'text-[#4f361c]'
+                        }`}
+                      >
+                        Pasakojimas
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMobileBookTab('illustration')}
+                        className={`px-3 py-1 rounded text-xs font-display font-bold uppercase tracking-wider transition-colors ${
+                          mobileBookTab === 'illustration'
+                            ? 'bg-[#efe4cc] text-[#2b180a] shadow-sm'
+                            : 'text-[#4f361c]'
+                        }`}
+                      >
+                        Iliustracija
+                      </button>
+                    </div>
+                    <span className="font-display text-[11px] font-bold text-[#4f361c]">
+                      {currentSpreadIndex + 1} / {ARCHIVE_BOOK_SPREADS.length}
+                    </span>
+                  </div>
+
                   {/* Deep Realistic Center Spine Crease & Binding Shadow */}
                   <div
                     className="hidden md:block pointer-events-none absolute inset-y-0 left-1/2 -translate-x-1/2 w-16 lg:w-20 z-20"
@@ -1407,7 +1440,9 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   {/* LEFT PAGE: SESSION STORY OR REFERENCED OBJECT PAGE        */}
                   {/* ========================================================= */}
                   <div
-                    className="relative h-full flex flex-col justify-between px-6 sm:px-10 md:px-11 lg:px-14 py-5 sm:py-7 md:py-8 overflow-y-auto"
+                    className={`relative flex-1 min-h-0 md:h-full ${
+                      mobileBookTab === 'text' ? 'flex' : 'hidden md:flex'
+                    } flex-col justify-between px-4 sm:px-10 md:px-11 lg:px-14 py-4 sm:py-7 md:py-8 overflow-y-auto`}
                     style={{
                       background:
                         'radial-gradient(circle at 52% 46%, #ece2cd 0%, #e2d3b5 62%, #cfb991 100%)',
@@ -1483,7 +1518,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                               {activeEntity.paragraphs.map((paragraph, index) => (
                                 <p
                                   key={index}
-                                  className="indent-6 sm:indent-8 text-justify"
+                                  className="indent-5 sm:indent-8 text-left sm:text-justify"
                                 >
                                   {renderFormattedParagraph(
                                     paragraph,
@@ -1627,7 +1662,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                               {currentSpread.storyParagraphs.map((paragraph, index) => (
                                 <p
                                   key={index}
-                                  className="indent-6 sm:indent-8 text-justify"
+                                  className="indent-5 sm:indent-8 text-left sm:text-justify"
                                 >
                                   {renderFormattedParagraph(
                                     paragraph,
@@ -1694,7 +1729,9 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   {/* RIGHT PAGE: FULL-BLEED FRAMED SEPIA ETCHING ILLUSTRATION  */}
                   {/* ========================================================= */}
                   <div
-                    className="relative h-full flex flex-col justify-between p-5 sm:p-8 md:p-9 lg:p-11 overflow-hidden"
+                    className={`relative flex-1 min-h-0 md:h-full ${
+                      mobileBookTab === 'illustration' ? 'flex' : 'hidden md:flex'
+                    } flex-col justify-between p-4 sm:p-8 md:p-9 lg:p-11 overflow-hidden`}
                     style={{
                       background:
                         'radial-gradient(circle at 48% 48%, #ece2cd 0%, #e0d1b2 64%, #cbb489 100%)',
@@ -1795,7 +1832,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
             {/* =============================================================== */}
             {hoveredEntity && (
               <div
-                className="pointer-events-none fixed z-[60] w-[320px] sm:w-[380px] rounded-md bg-gradient-to-b from-[#f5ebd6] via-[#eadbc0] to-[#dcc6a0] border-2 border-[#6e5230] p-3.5 text-[#26190e] shadow-[0_14px_34px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,240,200,0.4)_inset]"
+                className="hidden sm:block pointer-events-none fixed z-[60] w-[320px] sm:w-[380px] rounded-md bg-gradient-to-b from-[#f5ebd6] via-[#eadbc0] to-[#dcc6a0] border-2 border-[#6e5230] p-3.5 text-[#26190e] shadow-[0_14px_34px_rgba(0,0,0,0.85),0_0_0_1px_rgba(255,240,200,0.4)_inset]"
                 style={{
                   left: Math.min(
                     Math.max(16, hoveredEntity.anchorRect.left + hoveredEntity.anchorRect.width / 2 - 180),
@@ -1848,18 +1885,18 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           aria-modal="true"
           aria-label={currentMap.title}
         >
-          <div className="pointer-events-none absolute top-4 left-4 z-10 max-w-[70%] px-4 py-2.5 rounded-xl bg-stone-950/85 border border-amber-700/60 backdrop-blur-md shadow-lg">
-            <h2 className="font-display text-base md:text-lg font-bold text-amber-200 leading-tight">
+          <div className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-10 max-w-[calc(100%-7.5rem)] sm:max-w-[70%] px-3 py-2 sm:px-4 sm:py-2.5 rounded-xl bg-stone-950/85 border border-amber-700/60 backdrop-blur-md shadow-lg">
+            <h2 className="font-display text-sm sm:text-base md:text-lg font-bold text-amber-200 leading-tight truncate">
               {currentMap.title}
             </h2>
-            <p className="text-xs text-amber-400/80">{currentMap.regionSubtitle}</p>
+            <p className="text-[11px] sm:text-xs text-amber-400/80 truncate">{currentMap.regionSubtitle}</p>
           </div>
 
           <button
             type="button"
             onClick={() => setMapModalOpen(false)}
             aria-label="Uždaryti žemėlapį"
-            className="absolute top-4 right-4 z-10 flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 border border-amber-700/50 text-amber-200 text-xs font-display tracking-wider uppercase shadow-md"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 border border-amber-700/50 text-amber-200 text-xs font-display tracking-wider uppercase shadow-md"
           >
             <X className="w-3.5 h-3.5" />
             Uždaryti
@@ -1959,13 +1996,8 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
         </ShieldDialogFrame>
       )}
 
-      {/* Bottom middle 3/7ths Exit Zone — only appears when all menus/dialogs are closed */}
-      <ExitZone
-        onExit={onExit}
-        disabled={Boolean(
-          isGlobalMenuOpen || bookModalOpen || mapModalOpen || inTrophyRoom
-        )}
-      />
-    </div>
+      {/* Desktop Bottom middle 3/7ths Exit Zone — only appears when all menus/dialogs are closed */}
+      <ExitZone onExit={onExit} disabled={anyOverlayOpen} />
+    </PanoramicScene>
   );
 };

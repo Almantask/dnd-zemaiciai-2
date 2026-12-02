@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { X } from 'lucide-react';
 import { ShopItem, TavernHero, HeroTopic } from '../types';
 import { TAVERN_KEEPER } from '../data/tavernData';
 import { TAVERN_HEROES } from '../data/heroesData';
@@ -26,15 +27,15 @@ export const ShieldDialogFrame: React.FC<ShieldDialogFrameProps> = ({
   children,
 }) => {
   const frameCut =
-    'polygon(34px 0, calc(100% - 34px) 0, 100% 34px, 100% calc(100% - 34px), calc(100% - 34px) 100%, 34px 100%, 0 calc(100% - 34px), 0 34px)';
+    'polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 22px), 0 22px)';
   const innerCut =
-    'polygon(30px 0, calc(100% - 30px) 0, 100% 30px, 100% calc(100% - 30px), calc(100% - 30px) 100%, 30px 100%, 0 calc(100% - 30px), 0 30px)';
+    'polygon(19px 0, calc(100% - 19px) 0, 100% 19px, 100% calc(100% - 19px), calc(100% - 19px) 100%, 19px 100%, 0 calc(100% - 19px), 0 19px)';
 
   return (
     <div
       className={`fixed inset-0 z-40 flex ${
-        position === 'bottom' ? 'items-end pb-8' : 'items-center'
-      } justify-center p-4`}
+        position === 'bottom' ? 'items-end pb-3 sm:pb-8' : 'items-center'
+      } justify-center p-2.5 sm:p-4 bg-black/45 sm:bg-transparent`}
       onClick={onClose}
     >
       <div
@@ -42,8 +43,8 @@ export const ShieldDialogFrame: React.FC<ShieldDialogFrameProps> = ({
         onClick={(e) => e.stopPropagation()}
       >
         {/* Overlapping top-left nameplate, sitting on the border */}
-        <div className="absolute -top-[18px] left-10 z-30 px-5 py-1 bg-[#e8894a] border-[3px] border-[#1a120c]">
-          <span className="font-display font-extrabold text-base sm:text-lg text-[#1a120c] tracking-wide">
+        <div className="absolute -top-[16px] sm:-top-[18px] left-5 sm:left-10 z-30 max-w-[calc(100%-5.5rem)] px-3.5 sm:px-5 py-1 bg-[#e8894a] border-[3px] border-[#1a120c] truncate">
+          <span className="font-display font-extrabold text-sm sm:text-lg text-[#1a120c] tracking-wide">
             {titlePlaque}
           </span>
           {subtitlePlaque && (
@@ -53,13 +54,23 @@ export const ShieldDialogFrame: React.FC<ShieldDialogFrameProps> = ({
           )}
         </div>
 
+        {/* Crisp Close Button sitting on the top-right border */}
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Uždaryti langą"
+          className="absolute -top-[15px] right-5 sm:right-9 z-30 w-8 h-8 flex items-center justify-center bg-[#231912] hover:bg-[#3a281a] border-2 border-[#c8c2b8] text-amber-200 hover:text-amber-50 transition-colors cursor-pointer shadow-md"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
         {/* Metal border only. The fill is black at 80% with a blur, so the scene stays visible underneath. */}
         <div
-          className="relative p-[5px] bg-[#c8c2b8]"
+          className="relative p-[4px] sm:p-[5px] bg-[#c8c2b8]"
           style={{ clipPath: frameCut }}
         >
           <div
-            className="relative bg-black/80 backdrop-blur-md px-7 sm:px-10 pt-8 pb-6 text-[#f4efe4] max-h-[78vh] overflow-y-auto"
+            className="relative bg-black/85 sm:bg-black/80 backdrop-blur-md px-4 sm:px-10 pt-7 sm:pt-8 pb-5 sm:pb-6 text-[#f4efe4] max-h-[82dvh] sm:max-h-[78vh] overflow-y-auto"
             style={{ clipPath: innerCut }}
           >
             {children}
@@ -94,7 +105,7 @@ export const ShieldOption: React.FC<ShieldOptionProps> = ({
 }) => {
   const textSizeClass =
     size === 'lg'
-      ? 'text-xl md:text-2xl'
+      ? 'text-lg sm:text-xl md:text-2xl'
       : size === 'md'
       ? 'text-base md:text-lg'
       : 'text-sm md:text-base';
@@ -104,20 +115,20 @@ export const ShieldOption: React.FC<ShieldOptionProps> = ({
       type="button"
       onMouseEnter={onMouseEnter}
       onClick={onClick}
-      className="w-full text-left flex items-center justify-between gap-3 py-1.5 group transition-all"
+      className="w-full text-left flex items-center justify-between gap-2.5 sm:gap-3 py-2 sm:py-1.5 group transition-all"
     >
-      <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-start sm:items-center gap-2.5 sm:gap-3 min-w-0">
         <span
-          className={`font-display font-bold text-lg md:text-xl transition-all duration-150 shrink-0 ${
+          className={`font-display font-bold text-base sm:text-lg md:text-xl transition-all duration-150 shrink-0 mt-0.5 sm:mt-0 ${
             active
               ? 'opacity-100 translate-x-0 text-[#fef08a] drop-shadow-[0_0_8px_rgba(254,240,138,0.9)]'
-              : 'opacity-0 -translate-x-2 text-stone-500 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-[#fef08a]'
+              : 'opacity-40 sm:opacity-0 sm:-translate-x-2 text-stone-500 group-hover:opacity-100 group-hover:translate-x-0 group-hover:text-[#fef08a]'
           }`}
         >
           ❯
         </span>
         <span
-          className={`font-serif ${textSizeClass} tracking-wide truncate transition-all duration-150 ${
+          className={`font-serif ${textSizeClass} tracking-wide leading-snug break-words transition-all duration-150 ${
             active
               ? 'text-[#fef08a] italic font-bold drop-shadow-[0_0_10px_rgba(254,240,138,0.45)]'
               : muted
@@ -131,7 +142,7 @@ export const ShieldOption: React.FC<ShieldOptionProps> = ({
 
       {rightBadge && (
         <span
-          className={`ml-3 text-xs md:text-sm font-display font-bold shrink-0 transition-colors ${
+          className={`ml-2 sm:ml-3 text-xs md:text-sm font-display font-bold shrink-0 transition-colors ${
             active
               ? 'text-[#fef08a]'
               : 'text-amber-500/80 group-hover:text-[#fef08a]'

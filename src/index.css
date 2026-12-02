@@ -27,6 +27,21 @@
   }
 }
 
+/* Utility to hide scrollbars cleanly on touch-pannable strips and scenes */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Dynamic viewport height fallback for mobile browser chrome */
+.h-dvh-safe {
+  height: 100vh;
+  height: 100dvh;
+}
+
 /* Custom animations for ambient atmosphere */
 @keyframes floatSmoke {
   0% {

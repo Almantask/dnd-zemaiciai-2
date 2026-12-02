@@ -63,7 +63,7 @@ export const ExitZone: React.FC<ExitZoneProps> = ({
         if (e.key === 'Enter' || e.key === ' ') onExit();
       }}
       aria-label="Išeiti į miestelį"
-      className="fixed bottom-0 h-24 z-30 cursor-pointer flex flex-col items-center justify-end pb-3 select-none group"
+      className="hidden md:flex fixed bottom-0 h-24 z-30 cursor-pointer flex-col items-center justify-end pb-3 select-none group"
     >
       {/* Subtle resting light crack under the closed door */}
       <div

@@ -51,7 +51,7 @@ export const App: React.FC = () => {
   };
 
   return (
-    <main className="relative w-screen h-screen overflow-hidden bg-stone-950">
+    <main className="relative w-screen h-dvh-safe overflow-hidden bg-stone-950">
       {/* Global "?" LDK XV c. Currency Help Button & Modal */}
       <CurrencyHelpModal
         onOpenChange={setCurrencyModalOpen}

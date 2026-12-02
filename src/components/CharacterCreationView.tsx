@@ -120,7 +120,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
   return (
     <div
       ref={scrollContainerRef}
-      className="relative w-screen h-screen overflow-y-auto bg-[#15120f] text-[#221912] font-readable select-text"
+      className="relative w-screen h-dvh-safe overflow-y-auto bg-[#15120f] text-[#221912] font-readable select-text"
     >
       {/* Subtle ambient background vignette */}
       <div
@@ -133,20 +133,26 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
 
       {/* Sticky Top Navigation Bar */}
       <header className="sticky top-0 z-30 border-b border-amber-900/40 bg-[#171310]/95 backdrop-blur-md shadow-[0_6px_24px_rgba(0,0,0,0.45)]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={onExit}
-            className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 text-amber-100 text-sm font-medium transition-colors cursor-pointer"
-          >
-            <ArrowLeft className="w-4 h-4 text-amber-300" />
-            <span>Grįžti į miestelį</span>
-          </button>
+        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 sm:py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 sm:gap-3">
+          <div className="flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={onExit}
+              className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900/80 border border-amber-500/40 text-amber-100 text-xs sm:text-sm font-medium transition-colors cursor-pointer shrink-0"
+            >
+              <ArrowLeft className="w-4 h-4 text-amber-300" />
+              <span>Grįžti į miestelį</span>
+            </button>
+
+            <span className="sm:hidden font-display text-xs font-bold text-amber-200/90 tracking-wide truncate">
+              {guide.settingLabel}
+            </span>
+          </div>
 
           {/* Section Quick-Jump Navigation */}
           <nav
             aria-label="Skyrių navigacija"
-            className="flex items-center gap-1 overflow-x-auto max-w-full py-0.5"
+            className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full py-0.5"
           >
             {SECTIONS.map((sec) => {
               const isActive = activeSection === sec.id;
@@ -155,7 +161,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
                   key={sec.id}
                   type="button"
                   onClick={() => scrollToSection(sec.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-md text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
                     isActive
                       ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50'
                       : 'text-stone-300 hover:text-amber-100 hover:bg-stone-800/70 border border-transparent'
@@ -196,7 +202,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 1. TAISYKLĖS                                                */}
             {/* =========================================================== */}
-            <section id="taisykles" className="scroll-mt-24">
+            <section id="taisykles" className="scroll-mt-28 md:scroll-mt-24">
               <SectionHeading
                 icon={<BookOpen className="w-5 h-5" />}
                 title="Taisyklės"
@@ -226,7 +232,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 2. KĄ TURI TURĖTI KIEKVIENAS VEIKĖJAS                       */}
             {/* =========================================================== */}
-            <section id="butini-dalykai" className="scroll-mt-24">
+            <section id="butini-dalykai" className="scroll-mt-28 md:scroll-mt-24">
               <SectionHeading
                 icon={<Compass className="w-5 h-5" />}
                 title="Ką turi turėti kiekvienas veikėjas"
@@ -264,7 +270,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 3. RASĖS                                                    */}
             {/* =========================================================== */}
-            <section id="rases" className="scroll-mt-24">
+            <section id="rases" className="scroll-mt-28 md:scroll-mt-24">
               <SectionHeading
                 icon={<Users className="w-5 h-5" />}
                 title="Rasės"
@@ -273,7 +279,39 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
                 {guide.racesLead}
               </p>
 
-              <div className="overflow-x-auto rounded-xl border border-[#dfd1b5] bg-white/60">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden space-y-2.5">
+                {guide.races.map((row) => (
+                  <div
+                    key={row.race5e}
+                    className={`p-4 rounded-xl border ${
+                      row.isDefault
+                        ? 'bg-[#edf4ec] border-[#bfd7bd]'
+                        : 'bg-white/70 border-[#dfd1b5]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                      <span className="font-semibold text-[15px] text-[#1d140c]">
+                        {row.race5e}
+                      </span>
+                      {row.isDefault && (
+                        <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-[#2f4f38] text-[#faf6ec]">
+                          Numatytoji
+                        </span>
+                      )}
+                    </div>
+                    <div className="text-sm font-medium text-[#2b2016] leading-relaxed">
+                      {row.inCampaign}
+                    </div>
+                    <div className="text-xs text-[#5d4935] mt-1 leading-relaxed">
+                      {row.note}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#dfd1b5] bg-white/60">
                 <table className="w-full text-left border-collapse text-sm sm:text-[15px]">
                   <thead>
                     <tr className="bg-[#efe5cf] text-[#3a2815] border-b border-[#d8c6a2]">
@@ -320,7 +358,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 4. KLASĖS                                                   */}
             {/* =========================================================== */}
-            <section id="klases" className="scroll-mt-24">
+            <section id="klases" className="scroll-mt-28 md:scroll-mt-24">
               <SectionHeading
                 icon={<Swords className="w-5 h-5" />}
                 title="Klasės"
@@ -329,7 +367,25 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
                 {guide.classesLead}
               </p>
 
-              <div className="overflow-x-auto rounded-xl border border-[#dfd1b5] bg-white/60">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden space-y-2.5">
+                {guide.classes.map((row) => (
+                  <div
+                    key={row.class5e}
+                    className="p-3.5 rounded-xl bg-white/70 border border-[#dfd1b5]"
+                  >
+                    <div className="font-semibold text-[15px] text-[#1d140c]">
+                      {row.class5e}
+                    </div>
+                    <div className="text-sm text-[#2b2016] mt-0.5 leading-relaxed">
+                      {row.balticEquivalent}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#dfd1b5] bg-white/60">
                 <table className="w-full text-left border-collapse text-sm sm:text-[15px]">
                   <thead>
                     <tr className="bg-[#efe5cf] text-[#3a2815] border-b border-[#d8c6a2]">
@@ -363,7 +419,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 5. KILMĖS (BACKGROUNDS)                                     */}
             {/* =========================================================== */}
-            <section id="kilmes" className="scroll-mt-24">
+            <section id="kilmes" className="scroll-mt-28 md:scroll-mt-24">
               <SectionHeading
                 icon={<Shield className="w-5 h-5" />}
                 title="Kilmės (backgrounds)"
@@ -380,7 +436,28 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
                 {guide.customBackgroundNote}
               </div>
 
-              <div className="overflow-x-auto rounded-xl border border-[#dfd1b5] bg-white/60">
+              {/* Mobile Stacked Cards */}
+              <div className="md:hidden space-y-2.5">
+                {guide.backgrounds.map((row) => (
+                  <div
+                    key={row.background5e}
+                    className="p-4 rounded-xl bg-white/70 border border-[#dfd1b5] space-y-1.5"
+                  >
+                    <div className="font-semibold text-[15px] text-[#1d140c]">
+                      {row.background5e}
+                    </div>
+                    <div className="text-sm text-[#2b2016] leading-relaxed">
+                      {row.inSamogitia}
+                    </div>
+                    <div className="text-xs text-[#69441e] italic pt-1 border-t border-[#ece2cd] leading-relaxed">
+                      {row.storyHook}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Desktop Table */}
+              <div className="hidden md:block overflow-x-auto rounded-xl border border-[#dfd1b5] bg-white/60">
                 <table className="w-full text-left border-collapse text-sm sm:text-[15px]">
                   <thead>
                     <tr className="bg-[#efe5cf] text-[#3a2815] border-b border-[#d8c6a2]">
@@ -422,7 +499,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 6. KALBOS                                                   */}
             {/* =========================================================== */}
-            <section id="kalbos" className="scroll-mt-24">
+            <section id="kalbos" className="scroll-mt-28 md:scroll-mt-24">
               <SectionHeading
                 icon={<Languages className="w-5 h-5" />}
                 title="Kalbos"
@@ -461,7 +538,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             {/* =========================================================== */}
             {/* 7. VEIKĖJO ANKETA                                           */}
             {/* =========================================================== */}
-            <section id="anketa" className="scroll-mt-24">
+            <section id="anketa" className="scroll-mt-28 md:scroll-mt-24">
               <div className="flex flex-wrap items-start justify-between gap-4 mb-4">
                 <SectionHeading
                   icon={<ScrollText className="w-5 h-5" />}

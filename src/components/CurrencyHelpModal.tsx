@@ -75,7 +75,7 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
         onClick={() => updateOpen(!isOpen)}
         title="Keliautojo atmintinė"
         aria-label="Keliautojo atmintinė"
-        className="fixed top-4 right-4 z-[60] flex items-center justify-center w-10 h-10 rounded-lg bg-stone-900/85 hover:bg-stone-800 border border-amber-700/50 hover:border-amber-600/70 text-amber-200/80 hover:text-amber-100 backdrop-blur-md shadow-md transition-colors"
+        className="fixed top-3 right-3 sm:top-4 sm:right-4 z-[60] flex items-center justify-center w-10 h-10 rounded-lg bg-stone-900/85 hover:bg-stone-800 border border-amber-700/50 hover:border-amber-600/70 text-amber-200/80 hover:text-amber-100 backdrop-blur-md shadow-md transition-colors"
       >
         <BalticQuestionIcon className="w-6 h-6" />
       </button>
@@ -169,22 +169,22 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
               onClick={() => updateOpen(false)}
               title="Užversti pergamentą (Esc)"
               aria-label="Užversti pergamentą"
-              className="absolute top-5 right-6 z-30 px-2 py-0.5 text-[#2d180a]/80 hover:text-[#120802] font-gothic text-lg leading-none transition-transform hover:scale-110"
+              className="absolute top-4 right-5 sm:top-5 sm:right-6 z-30 px-2.5 py-1 text-[#2d180a]/80 hover:text-[#120802] font-gothic text-lg leading-none transition-transform hover:scale-110"
             >
               ✕
             </button>
 
             {/* One-pager manuscript: gothic headings, plain ink, no struck lines */}
-            <div className="relative z-10 px-10 sm:px-14 pt-9 pb-16 text-[15px] sm:text-[16.5px] leading-[1.35]">
-              <header className="pb-3 mb-4 border-b border-[#2d190b]/35 text-center">
-                <h2 className="font-gothic text-[30px] sm:text-[36px] text-[#170c04] tracking-wide leading-none">
+            <div className="relative z-10 px-7 sm:px-14 pt-8 sm:pt-9 pb-12 sm:pb-16 text-[14px] sm:text-[16.5px] leading-[1.35]">
+              <header className="pb-2.5 sm:pb-3 mb-3.5 sm:mb-4 border-b border-[#2d190b]/35 text-center">
+                <h2 className="font-gothic text-[26px] sm:text-[36px] text-[#170c04] tracking-wide leading-none">
                   Keliautojo atmintinė
                 </h2>
               </header>
 
-              <div className="space-y-4">
+              <div className="space-y-3 sm:space-y-4">
                 <section>
-                  <h3 className="font-gothic text-[26px] sm:text-[30px] text-[#170c04] leading-none mb-1">
+                  <h3 className="font-gothic text-[22px] sm:text-[30px] text-[#170c04] leading-none mb-1">
                     Denaras (CP)
                   </h3>
                   <p>
@@ -193,7 +193,7 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
                 </section>
 
                 <section>
-                  <h3 className="font-gothic text-[26px] sm:text-[30px] text-[#170c04] leading-none mb-1">
+                  <h3 className="font-gothic text-[22px] sm:text-[30px] text-[#170c04] leading-none mb-1">
                     Grašis (SP)
                   </h3>
                   <p>
@@ -202,7 +202,7 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
                 </section>
 
                 <section>
-                  <h3 className="font-gothic text-[26px] sm:text-[30px] text-[#170c04] leading-none mb-1">
+                  <h3 className="font-gothic text-[22px] sm:text-[30px] text-[#170c04] leading-none mb-1">
                     Auksinas (GP)
                   </h3>
                   <p>1 Auksinas = 10 Grašių = 100 Denarų.</p>
@@ -210,20 +210,20 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
                 </section>
 
                 <section className="pt-1">
-                  <h3 className="font-gothic text-[26px] sm:text-[30px] text-[#170c04] leading-none mb-1">
+                  <h3 className="font-gothic text-[22px] sm:text-[30px] text-[#170c04] leading-none mb-1">
                     Navigacija
                   </h3>
                   <p>
-                    Kad užeitum į pastatą - tiesiog paspausk ant jo. Taip pat ir su kitais daiktais ar žmonėmis - paspausk ant jų, kad pamatytum detales.
+                    Kad užeitum į pastatą - tiesiog paspausk ant jo. Taip pat ir su kitais daiktais ar žmonėmis - paspausk ant jų, kad pamatytum detales. Telefone gali slinkti vaizdą į šonus arba naudoti apatinę juostą.
                   </p>
                 </section>
 
                 <section>
-                  <h3 className="font-gothic text-[26px] sm:text-[30px] text-[#170c04] leading-none mb-1">
+                  <h3 className="font-gothic text-[22px] sm:text-[30px] text-[#170c04] leading-none mb-1">
                     Išėjimas
                   </h3>
                   <p>
-                    Vesk pelę į apatinį ekrano kraštą (vidurinius 3/7). Nušvitus slenksčiui spausk „išeiti“ arba naršyklės Atgal.
+                    Kompiuteryje vesk pelę į apatinį ekrano kraštą ir spausk „išeiti“; telefone spausk apatinį mygtuką „Išeiti“ arba naršyklės Atgal.
                   </p>
                 </section>
               </div>
