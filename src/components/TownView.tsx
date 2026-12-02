@@ -1,9 +1,28 @@
 import React, { useState } from 'react';
-import { Lock, MapPin, Compass } from 'lucide-react';
+import { Lock, MapPin, Compass, Sparkles } from 'lucide-react';
 import { PlaceId, TownBuilding } from '../types';
 import { TOWN_BUILDINGS } from '../data/townBuildings';
 import { AmbientEffects, useCoverBox } from './AmbientEffects';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+
+const TOWN_WIZARD = {
+  name: 'Burtininkas',
+  badgeLabel: 'Burtininkas · Veikėjo kūrimas',
+  subtitle: 'Veikėjo kūrimo gairės (D&D 5e · Žemaitija 1398)',
+  locationNote: 'Aikštėje prie krautuvės',
+  description:
+    'Atveria pilną veikėjo kūrimo puslapį: taisyklės, 7 būtini dalykai, rasės, klasės, kilmės, kalbos ir anketa.',
+  hotspot: {
+    x: 56.0,
+    y: 68.5,
+    width: 5.5,
+    height: 17.2,
+  },
+  labelPos: {
+    x: 58.8,
+    y: 87.5,
+  },
+};
 
 interface TownViewProps {
   onSelectPlace: (place: PlaceId) => void;
@@ -11,11 +30,17 @@ interface TownViewProps {
 
 export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
   const [hoveredBuilding, setHoveredBuilding] = useState<TownBuilding | null>(null);
+  const [wizardHovered, setWizardHovered] = useState(false);
   const [closedModalBuilding, setClosedModalBuilding] = useState<TownBuilding | null>(null);
   const [walkingTo, setWalkingTo] = useState<TownBuilding | null>(null);
   const [showAllLabels, setShowAllLabels] = useState(true);
   const { ref: sceneRef, box } = useCoverBox();
   const coverReady = box.width > 0;
+
+  const handleWizardClick = () => {
+    if (walkingTo) return;
+    onSelectPlace('character_creation');
+  };
 
   const handleBuildingClick = (building: TownBuilding) => {
     if (walkingTo) return; // Prevent double navigation during 1s footstep animation
@@ -72,7 +97,7 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
                   Žemaitijos Pasienio Miestelis
                 </h1>
                 <p className="text-xs text-amber-400/80">
-                  Paspauskite ant pastato, į kurį norite užeiti
+                  Paspauskite ant pastato arba burtininko miestelyje
                 </p>
               </div>
             </div>
@@ -169,6 +194,68 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
           );
         })}
 
+        {/* Town Wizard NPC Hotspot & Floating Label (Character Creation Guide) */}
+        <div
+          onClick={handleWizardClick}
+          onMouseEnter={() => {
+            setHoveredBuilding(null);
+            setWizardHovered(true);
+          }}
+          onMouseLeave={() => setWizardHovered(false)}
+          role="button"
+          tabIndex={0}
+          aria-label={TOWN_WIZARD.badgeLabel}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') handleWizardClick();
+          }}
+          style={{
+            left: `${TOWN_WIZARD.hotspot.x}%`,
+            top: `${TOWN_WIZARD.hotspot.y}%`,
+            width: `${TOWN_WIZARD.hotspot.width}%`,
+            height: `${TOWN_WIZARD.hotspot.height}%`,
+          }}
+          className={`absolute z-30 rounded-2xl transition-all duration-300 cursor-pointer ${
+            wizardHovered
+              ? 'bg-violet-400/15 ring-2 ring-amber-300/90 shadow-[0_0_32px_rgba(192,132,252,0.55)]'
+              : 'hover:bg-violet-400/10'
+          }`}
+        />
+
+        {(showAllLabels || wizardHovered) && (
+          <div
+            onClick={handleWizardClick}
+            onMouseEnter={() => {
+              setHoveredBuilding(null);
+              setWizardHovered(true);
+            }}
+            onMouseLeave={() => setWizardHovered(false)}
+            role="button"
+            tabIndex={0}
+            aria-label={TOWN_WIZARD.badgeLabel}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') handleWizardClick();
+            }}
+            style={{
+              left: `${TOWN_WIZARD.labelPos.x}%`,
+              top: `${TOWN_WIZARD.labelPos.y}%`,
+            }}
+            className="absolute z-30 -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+          >
+            <div
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-full border backdrop-blur-md transition-all duration-200 shadow-lg ${
+                wizardHovered
+                  ? 'bg-violet-950/95 border-amber-300 text-amber-50 scale-110 shadow-[0_0_22px_rgba(192,132,252,0.65)]'
+                  : 'bg-stone-950/90 border-violet-400/80 text-amber-100 hover:scale-105 shadow-[0_4px_18px_rgba(139,92,246,0.35)]'
+              }`}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0 animate-pulse" />
+              <span className="font-display text-xs md:text-sm font-bold whitespace-nowrap">
+                {TOWN_WIZARD.badgeLabel}
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* 1-Second Footsteps Animation Overlay */}
         {walkingTo && (
           <div className="pointer-events-none absolute inset-0 z-30">
@@ -227,7 +314,26 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
         )}
 
         {/* Hover Information Card at Bottom Left */}
-        {hoveredBuilding && !walkingTo && (
+        {wizardHovered && !walkingTo && (
+          <div className="pointer-events-none absolute bottom-5 left-5 z-30 max-w-md p-4 rounded-xl bg-stone-950/92 border border-violet-400/60 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.85)] transition-all">
+            <div className="flex items-center justify-between gap-3 mb-1">
+              <h3 className="font-display text-base md:text-lg font-bold text-amber-200">
+                {TOWN_WIZARD.name}
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold border bg-violet-950/85 border-violet-400/60 text-violet-200">
+                Gairės
+              </span>
+            </div>
+            <p className="text-xs text-amber-400/90 font-semibold mb-1.5">
+              {TOWN_WIZARD.subtitle} • Vieta: {TOWN_WIZARD.locationNote}
+            </p>
+            <p className="text-sm text-amber-100/90 leading-snug">
+              {TOWN_WIZARD.description}
+            </p>
+          </div>
+        )}
+
+        {hoveredBuilding && !wizardHovered && !walkingTo && (
           <div className="pointer-events-none absolute bottom-5 left-5 z-30 max-w-md p-4 rounded-xl bg-stone-950/90 border border-amber-700/60 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.85)] transition-all">
             <div className="flex items-center justify-between gap-3 mb-1">
               <h3 className="font-display text-base md:text-lg font-bold text-amber-200">

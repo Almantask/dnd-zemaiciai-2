@@ -3,23 +3,36 @@ import { PlaceId } from './types';
 import { TownView } from './components/TownView';
 import { TavernView } from './components/TavernView';
 import { ArchiveView } from './components/ArchiveView';
+import { CharacterCreationView } from './components/CharacterCreationView';
 import { CurrencyHelpModal } from './components/CurrencyHelpModal';
 
+const OPEN_PLACES: PlaceId[] = ['town', 'tavern', 'archive', 'character_creation'];
+
+function getPlaceFromHash(): PlaceId {
+  const hash = window.location.hash.replace(/^#/, '') as PlaceId;
+  return OPEN_PLACES.includes(hash) ? hash : 'town';
+}
+
 export const App: React.FC = () => {
-  const [currentPlace, setCurrentPlace] = useState<PlaceId>('town');
+  const [currentPlace, setCurrentPlace] = useState<PlaceId>(() => getPlaceFromHash());
   const [currencyModalOpen, setCurrencyModalOpen] = useState(false);
   const [readerOpen, setReaderOpen] = useState(false);
 
   // Support browser Back button to exit an establishment back to the town
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-      const place = (event.state?.place as PlaceId) || 'town';
+      const place = (event.state?.place as PlaceId) || getPlaceFromHash();
       setCurrentPlace(place);
     };
 
     window.addEventListener('popstate', handlePopState);
     // Initialize root history state
-    window.history.replaceState({ place: 'town' }, '', window.location.pathname);
+    const initialPlace = getPlaceFromHash();
+    window.history.replaceState(
+      { place: initialPlace },
+      '',
+      initialPlace === 'town' ? window.location.pathname : `#${initialPlace}`
+    );
 
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
@@ -39,7 +52,10 @@ export const App: React.FC = () => {
   return (
     <main className="relative w-screen h-screen overflow-hidden bg-stone-950">
       {/* Global "?" LDK XV c. Currency Help Button & Modal */}
-      <CurrencyHelpModal onOpenChange={setCurrencyModalOpen} hidden={readerOpen} />
+      <CurrencyHelpModal
+        onOpenChange={setCurrencyModalOpen}
+        hidden={readerOpen || currentPlace === 'character_creation'}
+      />
 
       {/* Scene Router */}
       {currentPlace === 'town' && <TownView onSelectPlace={navigateToPlace} />}
@@ -55,6 +71,9 @@ export const App: React.FC = () => {
           isGlobalMenuOpen={currencyModalOpen}
           onReaderOpenChange={setReaderOpen}
         />
+      )}
+      {currentPlace === 'character_creation' && (
+        <CharacterCreationView onExit={handleExitToTown} />
       )}
     </main>
   );

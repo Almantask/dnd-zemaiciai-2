@@ -21,6 +21,10 @@
   .font-manuscript {
     font-family: 'IM Fell DW Pica', 'Crimson Text', Georgia, serif;
   }
+
+  .font-readable {
+    font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
 }
 
 /* Custom animations for ambient atmosphere */

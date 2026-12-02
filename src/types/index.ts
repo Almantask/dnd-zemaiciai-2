@@ -2,6 +2,7 @@ export type PlaceId =
   | 'town'
   | 'tavern'
   | 'archive'
+  | 'character_creation'
   | 'smithy'
   | 'magic_shop'
   | 'tailor'
