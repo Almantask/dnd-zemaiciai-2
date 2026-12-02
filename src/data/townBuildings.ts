@@ -184,12 +184,12 @@ export const TOWN_BUILDINGS: TownBuilding[] = [
   {
     id: 'alka',
     name: 'Alka',
-    subtitle: 'Šventoji aukų vieta',
+    subtitle: 'Šventoji aukų vieta · baltic-gods.lt',
     description:
       'Aukštumoje stovintys apeiginiai akmenys, viduryje kūrenama ugnis, aplink susirinkę žyniai.',
     locationNote: 'Viršuje dešinėje',
-    iteration: 3,
-    isOpen: false,
+    iteration: 1,
+    isOpen: true,
     hotspot: {
       x: 62,
       y: 2,
@@ -200,6 +200,15 @@ export const TOWN_BUILDINGS: TownBuilding[] = [
       x: 73,
       y: 12,
     },
-    footsteps: [],
+    footsteps: [
+      { x: 64, y: 74, angle: 35, isLeft: true },
+      { x: 67, y: 69, angle: 32, isLeft: false },
+      { x: 70, y: 63, angle: 28, isLeft: true },
+      { x: 73, y: 56, angle: 18, isLeft: false },
+      { x: 75, y: 48, angle: 10, isLeft: true },
+      { x: 76, y: 40, angle: 2, isLeft: false },
+      { x: 75, y: 32, angle: -8, isLeft: true },
+      { x: 74, y: 24, angle: -10, isLeft: false },
+    ],
   },
 ];

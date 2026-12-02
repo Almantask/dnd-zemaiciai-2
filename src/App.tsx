@@ -4,9 +4,10 @@ import { TownView } from './components/TownView';
 import { TavernView } from './components/TavernView';
 import { ArchiveView } from './components/ArchiveView';
 import { CharacterCreationView } from './components/CharacterCreationView';
+import { AlkaView } from './components/AlkaView';
 import { CurrencyHelpModal } from './components/CurrencyHelpModal';
 
-const OPEN_PLACES: PlaceId[] = ['town', 'tavern', 'archive', 'character_creation'];
+const OPEN_PLACES: PlaceId[] = ['town', 'tavern', 'archive', 'character_creation', 'alka'];
 
 function getPlaceFromHash(): PlaceId {
   const hash = window.location.hash.replace(/^#/, '') as PlaceId;
@@ -54,7 +55,7 @@ export const App: React.FC = () => {
       {/* Global "?" LDK XV c. Currency Help Button & Modal */}
       <CurrencyHelpModal
         onOpenChange={setCurrencyModalOpen}
-        hidden={readerOpen || currentPlace === 'character_creation'}
+        hidden={readerOpen || currentPlace === 'character_creation' || currentPlace === 'alka'}
       />
 
       {/* Scene Router */}
@@ -75,6 +76,7 @@ export const App: React.FC = () => {
       {currentPlace === 'character_creation' && (
         <CharacterCreationView onExit={handleExitToTown} />
       )}
+      {currentPlace === 'alka' && <AlkaView onExit={handleExitToTown} />}
     </main>
   );
 };

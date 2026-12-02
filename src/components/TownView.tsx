@@ -350,7 +350,9 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
               </span>
             </div>
             <p className="text-xs text-amber-400/90 font-semibold mb-1.5">
-              {hoveredBuilding.subtitle} • Vieta: {hoveredBuilding.locationNote}
+              {hoveredBuilding.isOpen
+                ? `${hoveredBuilding.subtitle} • Vieta: ${hoveredBuilding.locationNote}`
+                : hoveredBuilding.subtitle}
             </p>
             <p className="text-sm text-amber-100/90 leading-snug">
               {hoveredBuilding.description}
@@ -389,12 +391,6 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
                   Apibūdinimas:
                 </span>
                 {closedModalBuilding.description}
-              </div>
-              <div>
-                <span className="text-amber-400 font-display font-bold uppercase text-xs mr-1.5">
-                  Vieta miestelyje:
-                </span>
-                {closedModalBuilding.locationNote}
               </div>
             </div>
 
