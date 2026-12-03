@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { BookOpen, Compass, Minus, Plus, Sparkles, Target, AlertTriangle } from 'lucide-react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { BookOpen, Check, Compass, Minus, Plus, Sparkles, Target, AlertTriangle } from 'lucide-react';
 import { ArcheryItem, ArcheryTopic } from '../types';
 import {
   ADVISOR_CLASSES,
@@ -13,8 +13,15 @@ import {
   getArcheryRecommendation,
 } from '../data/archeryData';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import { useCharacterProfile } from '../context/CharacterProfileContext';
 
-export type ArcheryMerchantMenuState = 'root' | 'ginklai' | 'saudmenys' | 'patarimas';
+export type ArcheryMerchantMenuState =
+  | 'root'
+  | 'ginklai'
+  | 'saudmenys'
+  | 'patarejas'
+  | 'patarimas';
 export type ArcheryInstructorTab = 'taisykles' | 'patarimai' | 'patarejas';
 
 /* ============================================================================
@@ -45,12 +52,18 @@ export const ArcheryMerchantDialogueWindow: React.FC<ArcheryMerchantDialogueProp
 }) => {
   const [hoveredOption, setHoveredOption] = useState<string | null>('ginklai');
 
+  const itemsById = useMemo(
+    () => new Map(ARCHERY_ITEMS.map((item) => [item.id, item])),
+    []
+  );
+
   return (
     <ShieldDialogFrame
       titlePlaque={ARCHERY_MERCHANT.name}
       subtitlePlaque={ARCHERY_MERCHANT.role}
       onClose={onClose}
       position="bottom"
+      maxWidthClass={menu === 'patarejas' ? 'max-w-5xl' : 'max-w-4xl'}
     >
       {/* ROOT MENU */}
       {menu === 'root' && !selectedItem && (
@@ -69,6 +82,13 @@ export const ArcheryMerchantDialogueWindow: React.FC<ArcheryMerchantDialogueProp
               active={hoveredOption === 'saudmenys'}
               onMouseEnter={() => setHoveredOption('saudmenys')}
               onClick={() => setMenu('saudmenys')}
+            />
+            <ShieldOption
+              label="✦ Patarimas pagal tavo lygį ir klasę"
+              rightBadge="1–20 l."
+              active={hoveredOption === 'patarejas'}
+              onMouseEnter={() => setHoveredOption('patarejas')}
+              onClick={() => setMenu('patarejas')}
             />
             <ShieldOption
               label="Atsitiktinis meistro patarimas"
@@ -144,6 +164,43 @@ export const ArcheryMerchantDialogueWindow: React.FC<ArcheryMerchantDialogueProp
         </div>
       )}
 
+      {/* SUBMENU: LEVEL & CLASS ADVISOR */}
+      {menu === 'patarejas' && !selectedItem && (
+        <NpcAdvisorPanel
+          idPrefix="archery-merchant-advisor"
+          headerTitle="Lankininko patarimas pagal tavo lygį ir klasę"
+          onBack={() => setMenu('root')}
+          classContextMode="ranged"
+          getAdvice={(cls, lv) => {
+            const rec = getArcheryRecommendation(cls, lv);
+            const primaryTotal = rec.items.reduce((sum, entry) => {
+              if (entry.roleTag === 'Alternatyva') return sum;
+              const it = itemsById.get(entry.itemId);
+              return sum + (it ? it.priceCp : 0);
+            }, 0);
+            return {
+              tierTitle: rec.tierTitle,
+              budgetBadge: `Pagr. rinkinys: ~${formatCopperPrice(primaryTotal)}`,
+              npcQuote: rec.instructorQuote,
+              strategySummary: rec.strategySummary,
+              watchOutNote: rec.watchOutNote,
+              recommendedItems: rec.items,
+            };
+          }}
+          itemsHeading="Rekomenduojami lankai, arbaletai ir šaudmenys (paspausk norėdamas peržiūrėti):"
+          resolveItem={(entry) => {
+            const item = itemsById.get(entry.itemId);
+            if (!item) return null;
+            return {
+              entry,
+              name: item.name,
+              price: item.price,
+              onSelect: () => setSelectedItem(item),
+            };
+          }}
+        />
+      )}
+
       {/* SUBMENU: RANDOM PATARIMAS */}
       {menu === 'patarimas' && randomTipItem && !selectedItem && (
         <div className="space-y-4">
@@ -213,14 +270,16 @@ export const ArcheryMerchantDialogueWindow: React.FC<ArcheryMerchantDialogueProp
               <button
                 type="button"
                 onClick={() => {
-                  const targetMenu: ArcheryMerchantMenuState =
-                    selectedItem.category === 'weapon' ? 'ginklai' : 'saudmenys';
-                  setMenu(targetMenu);
+                  if (menu !== 'patarejas') {
+                    const targetMenu: ArcheryMerchantMenuState =
+                      selectedItem.category === 'weapon' ? 'ginklai' : 'saudmenys';
+                    setMenu(targetMenu);
+                  }
                   setSelectedItem(null);
                 }}
                 className="text-sm text-[#fef08a] hover:underline font-serif italic"
               >
-                ‹ Grįžti į sąrašą
+                {menu === 'patarejas' ? '‹ Grįžti į patarėją' : '‹ Grįžti į sąrašą'}
               </button>
             </div>
           </div>
@@ -268,6 +327,10 @@ export const ArcheryMerchantDialogueWindow: React.FC<ArcheryMerchantDialogueProp
  * ========================================================================== */
 interface ArcheryInstructorDialogueProps {
   initialTab?: ArcheryInstructorTab;
+  activeTab?: ArcheryInstructorTab;
+  onSelectTab?: (tab: ArcheryInstructorTab) => void;
+  selectedTopic?: ArcheryTopic | null;
+  onSelectTopic?: (topic: ArcheryTopic) => void;
   onInspectShopItem: (item: ArcheryItem) => void;
   onClose: () => void;
 }
@@ -282,19 +345,41 @@ const ROLE_TAG_STYLES: Record<string, string> = {
 
 export const ArcheryInstructorDialogueWindow: React.FC<ArcheryInstructorDialogueProps> = ({
   initialTab = 'taisykles',
+  activeTab: controlledTab,
+  onSelectTab,
+  selectedTopic: controlledTopic,
+  onSelectTopic,
   onInspectShopItem,
   onClose,
 }) => {
-  const [activeTab, setActiveTab] = useState<ArcheryInstructorTab>(initialTab);
+  const [internalTab, setInternalTab] = useState<ArcheryInstructorTab>(initialTab);
   const [selectedRuleTopic, setSelectedRuleTopic] = useState<ArcheryTopic>(
     ARCHERY_RULES_TOPICS[0]
   );
   const [selectedTipTopic, setSelectedTipTopic] = useState<ArcheryTopic>(ARCHERY_TIPS_TOPICS[0]);
 
-  // Interactive advisor state
-  const [characterLevel, setCharacterLevel] = useState<number>(1);
-  const [levelInputText, setLevelInputText] = useState<string>('1');
-  const [selectedClassId, setSelectedClassId] = useState<AdvisorClassId>('Ranger');
+  const activeTab = controlledTab ?? internalTab;
+  const setActiveTab = (tab: ArcheryInstructorTab) => {
+    if (onSelectTab) {
+      onSelectTab(tab);
+    } else {
+      setInternalTab(tab);
+    }
+  };
+
+  // Shared interactive advisor state (persisted across all NPCs in town)
+  const {
+    characterLevel,
+    selectedClassId,
+    isPersistedInStorage,
+    setCharacterLevel,
+    setSelectedClassId,
+  } = useCharacterProfile();
+  const [levelInputText, setLevelInputText] = useState<string>(String(characterLevel));
+
+  useEffect(() => {
+    setLevelInputText(String(characterLevel));
+  }, [characterLevel]);
 
   const itemsById = useMemo(() => {
     const map = new Map<string, ArcheryItem>();
@@ -341,9 +426,19 @@ export const ArcheryInstructorDialogueWindow: React.FC<ArcheryInstructorDialogue
   };
 
   const topics = activeTab === 'taisykles' ? ARCHERY_RULES_TOPICS : ARCHERY_TIPS_TOPICS;
-  const activeTopic = activeTab === 'taisykles' ? selectedRuleTopic : selectedTipTopic;
-  const setActiveTopic =
-    activeTab === 'taisykles' ? setSelectedRuleTopic : setSelectedTipTopic;
+  const fallbackTopic = activeTab === 'taisykles' ? selectedRuleTopic : selectedTipTopic;
+  const activeTopic =
+    controlledTopic && topics.some((t) => t.id === controlledTopic.id)
+      ? controlledTopic
+      : fallbackTopic;
+  const setActiveTopic = (topic: ArcheryTopic) => {
+    if (activeTab === 'taisykles') {
+      setSelectedRuleTopic(topic);
+    } else {
+      setSelectedTipTopic(topic);
+    }
+    onSelectTopic?.(topic);
+  };
 
   return (
     <ShieldDialogFrame
@@ -499,12 +594,23 @@ export const ArcheryInstructorDialogueWindow: React.FC<ArcheryInstructorDialogue
             </div>
 
             <div className="md:col-span-8 space-y-1.5">
-              <label
-                htmlFor="archery-advisor-class"
-                className="block text-xs font-display uppercase tracking-wider text-amber-400 font-bold"
-              >
-                Pasirink klasę (D&D 5e · Žemaitija 1398)
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label
+                  htmlFor="archery-advisor-class"
+                  className="block text-xs font-display uppercase tracking-wider text-amber-400 font-bold"
+                >
+                  Pasirink klasę (D&D 5e · Žemaitija 1398)
+                </label>
+                {isPersistedInStorage && (
+                  <span
+                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-display font-bold uppercase tracking-wider border bg-emerald-950/70 border-emerald-500/45 text-emerald-300"
+                    title="Tavo pasirinktas lygis ir klasė išsaugoti naršyklėje (localStorage) ir galioja pas visus miestelio NPC"
+                  >
+                    <Check className="w-3 h-3" />
+                    Įsiminta naršyklėje
+                  </span>
+                )}
+              </div>
               <select
                 id="archery-advisor-class"
                 value={selectedClassId}

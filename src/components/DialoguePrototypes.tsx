@@ -1,10 +1,28 @@
-import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { BookOpen, Sparkles, X } from 'lucide-react';
 import { ShopItem, TavernHero, HeroTopic } from '../types';
-import { TAVERN_KEEPER } from '../data/tavernData';
+import { TAVERN_ITEMS, TAVERN_KEEPER } from '../data/tavernData';
 import { TAVERN_HEROES } from '../data/heroesData';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import {
+  getTavernHeroAdvice,
+  getTavernKeeperAdvice,
+} from '../data/tavernAdvisorData';
 
-export type KeeperMenuState = 'root' | 'pirkti' | 'paslaugos' | 'patarimas';
+export type KeeperMenuState = 'root' | 'pirkti' | 'paslaugos' | 'patarejas' | 'patarimas';
+
+// LIFO stack of mounted ShieldDialogFrame close handlers so Escape closes only the topmost dialog
+const shieldEscapeStack: Array<() => void> = [];
+let shieldEscapeListenerAttached = false;
+
+function handleGlobalShieldEscape(e: KeyboardEvent) {
+  if (e.key !== 'Escape' || e.defaultPrevented) return;
+  const topClose = shieldEscapeStack[shieldEscapeStack.length - 1];
+  if (topClose) {
+    e.preventDefault();
+    topClose();
+  }
+}
 
 /* ============================================================================
  * REUSABLE PROTOTYPE I ("KAUSTYTAS SKYDAS" / CHAMFERED SHIELD) FRAME
@@ -15,6 +33,7 @@ interface ShieldDialogFrameProps {
   onClose: () => void;
   position?: 'bottom' | 'center';
   maxWidthClass?: string;
+  zIndexClass?: string;
   children: React.ReactNode;
 }
 
@@ -24,8 +43,29 @@ export const ShieldDialogFrame: React.FC<ShieldDialogFrameProps> = ({
   onClose,
   position = 'bottom',
   maxWidthClass = 'max-w-4xl',
+  zIndexClass = 'z-40',
   children,
 }) => {
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  useEffect(() => {
+    const handler = () => onCloseRef.current();
+    shieldEscapeStack.push(handler);
+    if (!shieldEscapeListenerAttached) {
+      window.addEventListener('keydown', handleGlobalShieldEscape);
+      shieldEscapeListenerAttached = true;
+    }
+    return () => {
+      const idx = shieldEscapeStack.lastIndexOf(handler);
+      if (idx >= 0) shieldEscapeStack.splice(idx, 1);
+      if (shieldEscapeStack.length === 0 && shieldEscapeListenerAttached) {
+        window.removeEventListener('keydown', handleGlobalShieldEscape);
+        shieldEscapeListenerAttached = false;
+      }
+    };
+  }, []);
+
   const frameCut =
     'polygon(22px 0, calc(100% - 22px) 0, 100% 22px, 100% calc(100% - 22px), calc(100% - 22px) 100%, 22px 100%, 0 calc(100% - 22px), 0 22px)';
   const innerCut =
@@ -33,7 +73,10 @@ export const ShieldDialogFrame: React.FC<ShieldDialogFrameProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-40 flex ${
+      role="dialog"
+      aria-modal="true"
+      aria-label={titlePlaque}
+      className={`fixed inset-0 ${zIndexClass} flex ${
         position === 'bottom' ? 'items-end pb-3 sm:pb-8' : 'items-center'
       } justify-center p-2.5 sm:p-4 bg-black/45 sm:bg-transparent`}
       onClick={onClose}
@@ -183,12 +226,18 @@ export const KeeperDialogueWindow: React.FC<KeeperDialogueProps> = ({
 }) => {
   const [hoveredOption, setHoveredOption] = useState<string | null>('pirkti');
 
+  const itemsById = useMemo(
+    () => new Map(TAVERN_ITEMS.map((item) => [item.id, item])),
+    []
+  );
+
   return (
     <ShieldDialogFrame
       titlePlaque="Butigeidis"
       subtitlePlaque={TAVERN_KEEPER.role}
       onClose={onClose}
       position="bottom"
+      maxWidthClass={menu === 'patarejas' ? 'max-w-5xl' : 'max-w-4xl'}
     >
       {/* ROOT 3-OPTION MENU */}
       {menu === 'root' && !selectedItem && (
@@ -206,6 +255,13 @@ export const KeeperDialogueWindow: React.FC<KeeperDialogueProps> = ({
               active={hoveredOption === 'paslaugos'}
               onMouseEnter={() => setHoveredOption('paslaugos')}
               onClick={() => setMenu('paslaugos')}
+            />
+            <ShieldOption
+              label="✦ Patarimas pagal tavo lygį ir klasę"
+              rightBadge="1–20 l."
+              active={hoveredOption === 'patarejas'}
+              onMouseEnter={() => setHoveredOption('patarejas')}
+              onClick={() => setMenu('patarejas')}
             />
             <ShieldOption
               label="Atsitiktinis patarimas"
@@ -272,6 +328,28 @@ export const KeeperDialogueWindow: React.FC<KeeperDialogueProps> = ({
             ))}
           </div>
         </div>
+      )}
+
+      {/* SUBMENU: LEVEL & CLASS ADVISOR */}
+      {menu === 'patarejas' && !selectedItem && (
+        <NpcAdvisorPanel
+          idPrefix="tavern-keeper-advisor"
+          headerTitle="Smuklininko Butigeidžio patarimas pagal tavo lygį ir klasę"
+          onBack={() => setMenu('root')}
+          classContextMode="general"
+          getAdvice={getTavernKeeperAdvice}
+          itemsHeading="Rekomenduojamos smuklės prekės ir nakvynė (paspausk norėdamas peržiūrėti):"
+          resolveItem={(entry) => {
+            const item = itemsById.get(entry.itemId);
+            if (!item) return null;
+            return {
+              entry,
+              name: item.name,
+              price: item.price,
+              onSelect: () => setSelectedItem(item),
+            };
+          }}
+        />
       )}
 
       {/* SUBMENU: RANDOM PATARIMAS */}
@@ -392,9 +470,13 @@ export const KeeperDialogueWindow: React.FC<KeeperDialogueProps> = ({
 /* ============================================================================
  * TAVERN HEROES DIALOGUE WINDOW (PROTOTYPE I)
  * ========================================================================== */
+export type HeroDialogueMode = 'temos' | 'patarejas';
+
 interface HeroDialogueProps {
   hero: TavernHero;
   onSelectHero: (h: TavernHero) => void;
+  heroMode?: HeroDialogueMode;
+  onSelectMode?: (mode: HeroDialogueMode) => void;
   selectedTopic: HeroTopic | null;
   onSelectTopic: (t: HeroTopic | null) => void;
   onClose: () => void;
@@ -403,6 +485,8 @@ interface HeroDialogueProps {
 export const HeroDialogueWindow: React.FC<HeroDialogueProps> = ({
   hero,
   onSelectHero,
+  heroMode: controlledMode,
+  onSelectMode,
   selectedTopic,
   onSelectTopic,
   onClose,
@@ -410,6 +494,15 @@ export const HeroDialogueWindow: React.FC<HeroDialogueProps> = ({
   const [hoveredTopicId, setHoveredTopicId] = useState<string | null>(
     hero.topics[0]?.id ?? null
   );
+  const [internalMode, setInternalMode] = useState<HeroDialogueMode>('patarejas');
+  const heroMode = controlledMode ?? internalMode;
+  const setHeroMode = (mode: HeroDialogueMode) => {
+    if (onSelectMode) {
+      onSelectMode(mode);
+    } else {
+      setInternalMode(mode);
+    }
+  };
 
   return (
     <ShieldDialogFrame
@@ -417,9 +510,10 @@ export const HeroDialogueWindow: React.FC<HeroDialogueProps> = ({
       subtitlePlaque={hero.classTitle}
       onClose={onClose}
       position="bottom"
+      maxWidthClass="max-w-5xl"
     >
-      {/* Top Bar: Switch between heroes sitting at the table */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-stone-700/80">
+      {/* Top Bar: Switch between heroes sitting at the table + mode toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 pb-3 mb-4 border-b border-stone-700/80">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-display uppercase tracking-wider text-stone-400">
             Herojai prie stalo:
@@ -427,8 +521,9 @@ export const HeroDialogueWindow: React.FC<HeroDialogueProps> = ({
           {TAVERN_HEROES.map((h) => (
             <button
               key={h.id}
+              type="button"
               onClick={() => onSelectHero(h)}
-              className={`px-3 py-1 rounded font-display text-xs font-bold transition-all ${
+              className={`px-3 py-1 rounded font-display text-xs font-bold transition-all cursor-pointer ${
                 h.id === hero.id
                   ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
                   : 'bg-black/35 border border-stone-700 text-stone-300 hover:border-amber-400/60 hover:text-amber-100'
@@ -438,9 +533,44 @@ export const HeroDialogueWindow: React.FC<HeroDialogueProps> = ({
             </button>
           ))}
         </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => setHeroMode('patarejas')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded font-display text-xs font-bold transition-all cursor-pointer ${
+              heroMode === 'patarejas'
+                ? 'bg-sky-500/25 border border-sky-300 text-sky-100 shadow-[0_0_12px_rgba(56,189,248,0.3)]'
+                : 'bg-black/35 border border-stone-700 text-stone-300 hover:border-sky-400/60 hover:text-sky-100'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-sky-300" />
+            Patarimas tau (Pagal lygį ir klasę)
+          </button>
+          <button
+            type="button"
+            onClick={() => setHeroMode('temos')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded font-display text-xs font-bold transition-all cursor-pointer ${
+              heroMode === 'temos'
+                ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                : 'bg-black/35 border border-stone-700 text-stone-300 hover:border-amber-400/60 hover:text-amber-100'
+            }`}
+          >
+            <BookOpen className="w-3.5 h-3.5" />
+            Bendros temos
+          </button>
+        </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
+      {heroMode === 'patarejas' ? (
+        <NpcAdvisorPanel
+          idPrefix={`tavern-hero-${hero.id}-advisor`}
+          classContextMode="general"
+          getAdvice={(cls, lv) => getTavernHeroAdvice(hero.id, cls, lv)}
+          tipsHeading={`${hero.name} pataria tavo veikėjui:`}
+        />
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
         {/* Left: Clean Chevron Topic Choices */}
         <div className="md:col-span-5 space-y-1.5 border-b md:border-b-0 md:border-r border-stone-700/70 pb-4 md:pb-0 md:pr-4">
           <div className="text-xs font-display uppercase tracking-widest text-amber-400 font-bold mb-2">
@@ -499,13 +629,17 @@ export const HeroDialogueWindow: React.FC<HeroDialogueProps> = ({
                   </li>
                 ))}
               </ul>
-              <div className="text-xs text-stone-400 italic pt-1">
-                {selectedTopic.placeholderNote}
-              </div>
+              {selectedTopic.placeholderNote &&
+                !/^\[Šablonas/i.test(selectedTopic.placeholderNote.trim()) && (
+                  <div className="text-xs text-stone-400 italic pt-1">
+                    {selectedTopic.placeholderNote}
+                  </div>
+                )}
             </div>
           )}
         </div>
       </div>
+      )}
     </ShieldDialogFrame>
   );
 };

@@ -17,9 +17,15 @@ import {
   CHARACTER_CREATION_GUIDE,
   QUESTIONNAIRE_PLAIN_TEXT,
 } from '../data/characterCreationData';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import { getTownWizardAdvice } from '../data/tavernAdvisorData';
+import { buildHash, isModifiedClick, normalizeSegment } from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
 interface CharacterCreationViewProps {
   onExit: () => void;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 const SECTIONS = [
@@ -36,10 +42,38 @@ type SectionId = (typeof SECTIONS)[number]['id'];
 
 export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
   onExit,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const [activeSection, setActiveSection] = useState<SectionId>('taisykles');
+  const initialSection = useRef<SectionId | null>(null);
+  const [activeSection, setActiveSection] = useState<SectionId>(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const match = SECTIONS.find((s) => s.id === first);
+    if (match) {
+      initialSection.current = match.id;
+      return match.id;
+    }
+    return 'taisykles';
+  });
   const [copied, setCopied] = useState(false);
+
+  // Scroll to deep-linked section when subPath changes (e.g. direct link or Back/Forward)
+  useEffect(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const match = SECTIONS.find((s) => s.id === first);
+    if (match) {
+      setActiveSection(match.id);
+      const el = document.getElementById(match.id);
+      if (el) {
+        el.scrollIntoView({
+          behavior: initialSection.current ? 'auto' : 'smooth',
+          block: 'start',
+        });
+      }
+      initialSection.current = null;
+    }
+  }, [subPath]);
 
   // Escape key returns to town
   useEffect(() => {
@@ -86,6 +120,8 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
   }, []);
 
   const scrollToSection = (id: SectionId) => {
+    setActiveSection(id);
+    onNavigateSubPath?.([id]);
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -93,6 +129,7 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
   };
 
   const scrollToTop = () => {
+    onNavigateSubPath?.([]);
     scrollContainerRef.current?.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -149,29 +186,43 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
             </span>
           </div>
 
-          {/* Section Quick-Jump Navigation */}
-          <nav
-            aria-label="Skyrių navigacija"
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full py-0.5"
-          >
-            {SECTIONS.map((sec) => {
-              const isActive = activeSection === sec.id;
-              return (
-                <button
-                  key={sec.id}
-                  type="button"
-                  onClick={() => scrollToSection(sec.id)}
-                  className={`px-2.5 py-1 rounded-md text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
-                    isActive
-                      ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50'
-                      : 'text-stone-300 hover:text-amber-100 hover:bg-stone-800/70 border border-transparent'
-                  }`}
-                >
-                  {sec.label}
-                </button>
-              );
-            })}
-          </nav>
+          {/* Section Quick-Jump Navigation (with edge fade cues when horizontally scrollable) */}
+          <div className="relative min-w-0 max-w-full">
+            <div
+              aria-hidden="true"
+              className="sm:hidden pointer-events-none absolute inset-y-0 left-0 w-4 z-10 bg-gradient-to-r from-[#171310] to-transparent"
+            />
+            <nav
+              aria-label="Skyrių navigacija"
+              className="flex items-center gap-1 overflow-x-auto no-scrollbar max-w-full py-0.5 px-1 sm:px-0"
+            >
+              {SECTIONS.map((sec) => {
+                const isActive = activeSection === sec.id;
+                return (
+                  <a
+                    key={sec.id}
+                    href={buildHash('character_creation', [sec.id])}
+                    onClick={(e) => {
+                      if (isModifiedClick(e)) return;
+                      e.preventDefault();
+                      scrollToSection(sec.id);
+                    }}
+                    className={`no-underline px-2.5 py-1 rounded-md text-xs sm:text-[13px] font-medium whitespace-nowrap transition-colors cursor-pointer shrink-0 ${
+                      isActive
+                        ? 'bg-amber-500/20 text-amber-200 border border-amber-400/50'
+                        : 'text-stone-300 hover:text-amber-100 hover:bg-stone-800/70 border border-transparent'
+                    }`}
+                  >
+                    {sec.label}
+                  </a>
+                );
+              })}
+            </nav>
+            <div
+              aria-hidden="true"
+              className="sm:hidden pointer-events-none absolute inset-y-0 right-0 w-6 z-10 bg-gradient-to-l from-[#171310] via-[#171310]/80 to-transparent"
+            />
+          </div>
         </div>
       </header>
 
@@ -411,6 +462,18 @@ export const CharacterCreationView: React.FC<CharacterCreationViewProps> = ({
                     ))}
                   </tbody>
                 </table>
+              </div>
+
+              {/* Interactive Town Wizard Class & Level Advisor */}
+              <div className="mt-6 p-4 sm:p-5 rounded-xl bg-[#f7f0df] border border-[#d6c29a] shadow-sm">
+                <NpcAdvisorPanel
+                  idPrefix="town-wizard-advisor"
+                  theme="parchment"
+                  headerTitle="Burtininko patarimas pagal tavo lygį ir klasę"
+                  classContextMode="general"
+                  getAdvice={getTownWizardAdvice}
+                  tipsHeading="Burtininko gairės tavo klasei ir lygiui:"
+                />
               </div>
             </section>
 

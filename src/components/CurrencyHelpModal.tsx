@@ -4,6 +4,8 @@ interface CurrencyHelpModalProps {
   onOpenChange?: (isOpen: boolean) => void;
   /** Hide the corner button while a full-screen reader (book or map) is open. */
   hidden?: boolean;
+  /** Current scene key; changing routes automatically closes the modal. */
+  routeKey?: string;
 }
 
 /**
@@ -44,6 +46,7 @@ const SCORCH_INNER =
 export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
   onOpenChange,
   hidden = false,
+  routeKey,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -57,14 +60,21 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
   }, [hidden, isOpen]);
 
   useEffect(() => {
+    if (isOpen) updateOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeKey]);
+
+  useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
         updateOpen(false);
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen]);
 
   return (
@@ -164,12 +174,13 @@ export const CurrencyHelpModal: React.FC<CurrencyHelpModalProps> = ({
               <path d={SCORCHED_EDGE} fill="none" stroke="#120702" strokeWidth="0.02" />
             </svg>
 
-            {/* Subtle Ink Close Mark, kept clear of the scorched corner */}
+            {/* High-Contrast Ink Seal Close Button, kept clear of the scorched corner */}
             <button
+              type="button"
               onClick={() => updateOpen(false)}
               title="Užversti pergamentą (Esc)"
               aria-label="Užversti pergamentą"
-              className="absolute top-4 right-5 sm:top-5 sm:right-6 z-30 px-2.5 py-1 text-[#2d180a]/80 hover:text-[#120802] font-gothic text-lg leading-none transition-transform hover:scale-110"
+              className="absolute top-6 right-7 sm:top-7 sm:right-9 z-30 w-8 h-8 rounded-full bg-[#efe2c2]/90 hover:bg-[#faf3e0] border border-[#5c3618]/65 text-[#1a0d04] shadow-[0_2px_8px_rgba(0,0,0,0.45)] flex items-center justify-center font-sans text-sm font-bold leading-none transition-all hover:scale-105 cursor-pointer"
             >
               ✕
             </button>

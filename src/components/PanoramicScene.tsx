@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { MagicLoadingScreen } from './MagicLoadingScreen';
 
 export type CoverBox = {
@@ -66,6 +67,14 @@ export const PanoramicScene: React.FC<PanoramicSceneProps> = ({
   const [viewport, setViewport] = useState({ width: 0, height: 0 });
   const [loadPhase, setLoadPhase] = useState<LoadPhase>('loading');
   const [fastReveal, setFastReveal] = useState(false);
+  const [panEdges, setPanEdges] = useState({ canLeft: false, canRight: false });
+  const [isDraggingPan, setIsDraggingPan] = useState(false);
+  const dragStateRef = useRef<{
+    active: boolean;
+    startX: number;
+    startScrollLeft: number;
+    didDrag: boolean;
+  }>({ active: false, startX: 0, startScrollLeft: 0, didDrag: false });
   const loadTokenRef = useRef(0);
   const rafIdsRef = useRef<number[]>([]);
 
@@ -181,11 +190,12 @@ export const PanoramicScene: React.FC<PanoramicSceneProps> = ({
     return () => observer.disconnect();
   }, []);
 
-  // Switch to horizontal touch-panning when viewport is narrow/portrait
+  // Enable horizontal panning whenever the viewport is narrower than the painting's aspect ratio
+  // (portrait mobile, tablets, 4:3 or split-screen desktop windows) so edge hotspots never clip.
   const isMobilePan =
     viewport.width > 0 &&
     viewport.height > 0 &&
-    (viewport.width < 768 || viewport.width / viewport.height < 1.05);
+    (viewport.width < 768 || viewport.width / viewport.height < aspectRatio - 0.04);
 
   const canvasWidth =
     isMobilePan && viewport.height > 0
@@ -207,19 +217,102 @@ export const PanoramicScene: React.FC<PanoramicSceneProps> = ({
     }
   }
 
-  // Center initial pan position once when entering mobile panoramic mode
-  useEffect(() => {
-    if (!isMobilePan) {
-      initializedScrollRef.current = false;
+  const updatePanEdges = useCallback(() => {
+    const scroller = scrollerRef.current;
+    if (!scroller || !isMobilePan || canvasWidth <= viewport.width + 2) {
+      setPanEdges((prev) =>
+        prev.canLeft || prev.canRight ? { canLeft: false, canRight: false } : prev
+      );
       return;
     }
-    const scroller = scrollerRef.current;
-    if (!scroller || initializedScrollRef.current || canvasWidth <= viewport.width) return;
+    const maxScroll = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+    const canLeft = scroller.scrollLeft > 8;
+    const canRight = scroller.scrollLeft < maxScroll - 8;
+    setPanEdges((prev) =>
+      prev.canLeft === canLeft && prev.canRight === canRight ? prev : { canLeft, canRight }
+    );
+  }, [isMobilePan, canvasWidth, viewport.width]);
 
-    const maxScroll = canvasWidth - viewport.width;
-    scroller.scrollLeft = Math.round(maxScroll * initialScrollRatio);
-    initializedScrollRef.current = true;
-  }, [isMobilePan, canvasWidth, viewport.width, initialScrollRatio]);
+  // Center initial pan position once when entering panoramic mode (and reset when leaving)
+  useEffect(() => {
+    const scroller = scrollerRef.current;
+    if (!isMobilePan) {
+      initializedScrollRef.current = false;
+      if (scroller && scroller.scrollLeft !== 0) {
+        scroller.scrollLeft = 0;
+      }
+      updatePanEdges();
+      return;
+    }
+    if (!scroller || canvasWidth <= viewport.width) {
+      updatePanEdges();
+      return;
+    }
+    if (!initializedScrollRef.current) {
+      const maxScroll = canvasWidth - viewport.width;
+      scroller.scrollLeft = Math.round(maxScroll * initialScrollRatio);
+      initializedScrollRef.current = true;
+    }
+    updatePanEdges();
+  }, [isMobilePan, canvasWidth, viewport.width, initialScrollRatio, updatePanEdges]);
+
+  const scrollPanBy = useCallback(
+    (direction: -1 | 1) => {
+      const scroller = scrollerRef.current;
+      if (!scroller) return;
+      const step = Math.max(220, Math.round(viewport.width * 0.42));
+      scroller.scrollBy({ left: direction * step, behavior: 'smooth' });
+    },
+    [viewport.width]
+  );
+
+  // Desktop mouse click-and-drag panning when the scene is horizontally pannable
+  const handlePointerDown = useCallback(
+    (e: React.PointerEvent<HTMLDivElement>) => {
+      if (!isMobilePan || e.pointerType !== 'mouse' || e.button !== 0) return;
+      const scroller = scrollerRef.current;
+      if (!scroller || scroller.scrollWidth <= scroller.clientWidth + 2) return;
+      dragStateRef.current = {
+        active: true,
+        startX: e.clientX,
+        startScrollLeft: scroller.scrollLeft,
+        didDrag: false,
+      };
+    },
+    [isMobilePan]
+  );
+
+  const handlePointerMove = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
+    const drag = dragStateRef.current;
+    if (!drag.active) return;
+    const dx = e.clientX - drag.startX;
+    if (!drag.didDrag && Math.abs(dx) > 6) {
+      drag.didDrag = true;
+      setIsDraggingPan(true);
+    }
+    if (drag.didDrag && scrollerRef.current) {
+      scrollerRef.current.scrollLeft = drag.startScrollLeft - dx;
+    }
+  }, []);
+
+  const endMouseDrag = useCallback(() => {
+    if (!dragStateRef.current.active) return;
+    dragStateRef.current.active = false;
+    setIsDraggingPan(false);
+    if (dragStateRef.current.didDrag) {
+      window.setTimeout(() => {
+        dragStateRef.current.didDrag = false;
+      }, 0);
+    }
+  }, []);
+
+  const handleClickCapture = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
+    if (dragStateRef.current.didDrag) {
+      e.preventDefault();
+      e.stopPropagation();
+      dragStateRef.current.didDrag = false;
+    }
+  }, []);
 
   const isSceneVisible = loadPhase !== 'loading';
   const irisLayerClass =
@@ -239,14 +332,23 @@ export const PanoramicScene: React.FC<PanoramicSceneProps> = ({
         <div className="magic-loader-backdrop pointer-events-none absolute inset-0 z-0" />
       )}
 
-      {/* Layer 1: Iris-Portal Clipped Scene & Edge Vignette */}
-      <div className={`relative w-full h-full ${irisLayerClass}`}>
+      {/* Layer 1: Iris-Portal Clipped Scene & Edge Vignette (isolated so hotspots never overlap HUD docks) */}
+      <div className={`relative z-10 isolate w-full h-full ${irisLayerClass}`}>
         {/* Pannable / Full-Bleed Scene Layer */}
         <div
           ref={scrollerRef}
+          onScroll={updatePanEdges}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={endMouseDrag}
+          onPointerCancel={endMouseDrag}
+          onPointerLeave={endMouseDrag}
+          onClickCapture={handleClickCapture}
           className={`relative w-full h-full ${
             isMobilePan
-              ? 'overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x'
+              ? `overflow-x-auto overflow-y-hidden no-scrollbar touch-pan-x ${
+                  isDraggingPan ? 'cursor-grabbing' : 'md:cursor-grab'
+                }`
               : 'overflow-hidden'
           }`}
           style={isMobilePan ? { WebkitOverflowScrolling: 'touch' } : undefined}
@@ -292,6 +394,30 @@ export const PanoramicScene: React.FC<PanoramicSceneProps> = ({
           className="pointer-events-none absolute inset-0 z-[15]"
           style={{ background: vignetteBackground }}
         />
+
+        {/* Subtle Left / Right Pan Controls when the scene extends off-screen */}
+        {isMobilePan && loadPhase === 'ready' && panEdges.canLeft && (
+          <button
+            type="button"
+            onClick={() => scrollPanBy(-1)}
+            aria-label="Slinkti vaizdą kairėn"
+            title="Slinkti vaizdą kairėn"
+            className="absolute left-2 sm:left-3 top-1/2 -translate-y-1/2 z-[28] w-9 h-12 sm:w-10 sm:h-14 rounded-xl bg-stone-950/75 hover:bg-stone-900/95 border border-amber-600/60 hover:border-amber-400 text-amber-200 hover:text-amber-50 backdrop-blur-sm shadow-lg flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        )}
+        {isMobilePan && loadPhase === 'ready' && panEdges.canRight && (
+          <button
+            type="button"
+            onClick={() => scrollPanBy(1)}
+            aria-label="Slinkti vaizdą dešinėn"
+            title="Slinkti vaizdą dešinėn"
+            className="absolute right-2 sm:right-3 top-1/2 -translate-y-1/2 z-[28] w-9 h-12 sm:w-10 sm:h-14 rounded-xl bg-stone-950/75 hover:bg-stone-900/95 border border-amber-600/60 hover:border-amber-400 text-amber-200 hover:text-amber-50 backdrop-blur-sm shadow-lg flex items-center justify-center transition-all cursor-pointer"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        )}
       </div>
 
       {/* Layer 2: Viewport-pinned HUD, mobile quick-bar, modals & exit zone */}

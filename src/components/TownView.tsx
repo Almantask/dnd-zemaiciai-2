@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
-import { Lock, MapPin, Compass, Sparkles, MoveHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronUp, Compass, Lock, MapPin, MoveHorizontal, Sparkles } from 'lucide-react';
 import { PlaceId, TownBuilding } from '../types';
 import { TOWN_BUILDINGS } from '../data/townBuildings';
 import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { buildHash, isModifiedClick } from '../utils/routing';
 
 const TOWN_WIZARD = {
   name: 'Burtininkas',
@@ -35,16 +36,19 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
   const [closedModalBuilding, setClosedModalBuilding] = useState<TownBuilding | null>(null);
   const [walkingTo, setWalkingTo] = useState<TownBuilding | null>(null);
   const [showAllLabels, setShowAllLabels] = useState(true);
+  const [mobilePlacesOpen, setMobilePlacesOpen] = useState(false);
 
   const openBuildings = TOWN_BUILDINGS.filter((b) => b.isOpen);
 
   const handleWizardClick = () => {
     if (walkingTo) return;
+    setMobilePlacesOpen(false);
     onSelectPlace('character_creation');
   };
 
   const handleBuildingClick = (building: TownBuilding) => {
     if (walkingTo) return; // Prevent double navigation during 1s footstep animation
+    setMobilePlacesOpen(false);
 
     if (!building.isOpen) {
       setClosedModalBuilding(building);
@@ -55,6 +59,15 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
     if (building.preloadImage) {
       const img = new Image();
       img.src = building.preloadImage;
+    }
+
+    const prefersReducedMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion) {
+      onSelectPlace(building.id);
+      return;
     }
 
     setWalkingTo(building);
@@ -81,26 +94,30 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
             const isHovered = hoveredBuilding?.id === building.id;
             const isWalkingTarget = walkingTo?.id === building.id;
 
+            const buildingHref = building.isOpen ? buildHash(building.id) : undefined;
+            const handleBuildingAnchorClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+              if (buildingHref && isModifiedClick(e)) return;
+              e.preventDefault();
+              handleBuildingClick(building);
+            };
+
             return (
               <React.Fragment key={building.id}>
                 {/* Clickable Polygon/Box over Building */}
-                <div
-                  onClick={() => handleBuildingClick(building)}
+                <a
+                  href={buildingHref}
+                  draggable={false}
+                  onClick={handleBuildingAnchorClick}
                   onMouseEnter={() => setHoveredBuilding(building)}
                   onMouseLeave={() => setHoveredBuilding(null)}
-                  role="button"
-                  tabIndex={0}
                   aria-label={building.name}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' || e.key === ' ') handleBuildingClick(building);
-                  }}
                   style={{
                     left: `${building.hotspot.x}%`,
                     top: `${building.hotspot.y}%`,
                     width: `${building.hotspot.width}%`,
                     height: `${building.hotspot.height}%`,
                   }}
-                  className={`absolute z-20 rounded-2xl transition-all duration-300 cursor-pointer ${
+                  className={`block no-underline absolute z-20 rounded-2xl transition-all duration-300 cursor-pointer ${
                     building.isOpen
                       ? isHovered || isWalkingTarget
                         ? 'bg-amber-400/15 ring-2 ring-amber-300/80 shadow-[0_0_35px_rgba(251,191,36,0.45)]'
@@ -113,15 +130,17 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
 
                 {/* Floating Pin / Nameplate */}
                 {(showAllLabels || isHovered || isWalkingTarget) && (
-                  <div
-                    onClick={() => handleBuildingClick(building)}
+                  <a
+                    href={buildingHref}
+                    draggable={false}
+                    onClick={handleBuildingAnchorClick}
                     onMouseEnter={() => setHoveredBuilding(building)}
                     onMouseLeave={() => setHoveredBuilding(null)}
                     style={{
                       left: `${building.labelPos.x}%`,
                       top: `${building.labelPos.y}%`,
                     }}
-                    className="absolute z-[25] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+                    className="block no-underline absolute z-[25] -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
                   >
                     <div
                       className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border backdrop-blur-md transition-all duration-200 shadow-lg ${
@@ -143,33 +162,34 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
                         {building.name}
                       </span>
                     </div>
-                  </div>
+                  </a>
                 )}
               </React.Fragment>
             );
           })}
 
           {/* Town Wizard NPC Hotspot & Floating Label (Character Creation Guide) */}
-          <div
-            onClick={handleWizardClick}
+          <a
+            href={buildHash('character_creation')}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              handleWizardClick();
+            }}
             onMouseEnter={() => {
               setHoveredBuilding(null);
               setWizardHovered(true);
             }}
             onMouseLeave={() => setWizardHovered(false)}
-            role="button"
-            tabIndex={0}
             aria-label={TOWN_WIZARD.badgeLabel}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') handleWizardClick();
-            }}
             style={{
               left: `${TOWN_WIZARD.hotspot.x}%`,
               top: `${TOWN_WIZARD.hotspot.y}%`,
               width: `${TOWN_WIZARD.hotspot.width}%`,
               height: `${TOWN_WIZARD.hotspot.height}%`,
             }}
-            className={`absolute z-30 rounded-2xl transition-all duration-300 cursor-pointer ${
+            className={`block no-underline absolute z-30 rounded-2xl transition-all duration-300 cursor-pointer ${
               wizardHovered
                 ? 'bg-violet-400/15 ring-2 ring-amber-300/90 shadow-[0_0_32px_rgba(192,132,252,0.55)]'
                 : 'hover:bg-violet-400/10'
@@ -177,24 +197,25 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
           />
 
           {(showAllLabels || wizardHovered) && (
-            <div
-              onClick={handleWizardClick}
+            <a
+              href={buildHash('character_creation')}
+              draggable={false}
+              onClick={(e) => {
+                if (isModifiedClick(e)) return;
+                e.preventDefault();
+                handleWizardClick();
+              }}
               onMouseEnter={() => {
                 setHoveredBuilding(null);
                 setWizardHovered(true);
               }}
               onMouseLeave={() => setWizardHovered(false)}
-              role="button"
-              tabIndex={0}
               aria-label={TOWN_WIZARD.badgeLabel}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') handleWizardClick();
-              }}
               style={{
                 left: `${TOWN_WIZARD.labelPos.x}%`,
                 top: `${TOWN_WIZARD.labelPos.y}%`,
               }}
-              className="absolute z-30 -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
+              className="block no-underline absolute z-30 -translate-x-1/2 -translate-y-1/2 cursor-pointer group"
             >
               <div
                 className={`flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-full border backdrop-blur-md transition-all duration-200 shadow-lg ${
@@ -208,7 +229,7 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
                   {TOWN_WIZARD.badgeLabel}
                 </span>
               </div>
-            </div>
+            </a>
           )}
 
           {/* 1-Second Footsteps Animation Overlay */}
@@ -344,34 +365,73 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
         </div>
       )}
 
-      {/* Mobile Bottom Quick-Access Dock (All open places 1 tap away, 2x2 grid with zero clipping) */}
+      {/* Mobile Collapsible Quick-Access Dock (Compact 1-row bar + expandable places drawer) */}
       {!walkingTo && !closedModalBuilding && (
-        <nav
-          aria-label="Greitas perėjimas"
-          className="md:hidden fixed bottom-3 inset-x-3 z-30 grid grid-cols-2 gap-1.5 p-1.5 rounded-2xl bg-stone-950/90 border border-amber-700/60 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.85)]"
-        >
-          {openBuildings.map((b) => (
-            <button
-              key={b.id}
-              type="button"
-              onClick={() => handleBuildingClick(b)}
-              className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-amber-950/60 active:bg-amber-800/80 border border-amber-500/45 text-amber-100 font-display text-xs font-bold whitespace-nowrap transition-colors"
-            >
-              <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              <span className="truncate">{b.name}</span>
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={handleWizardClick}
-            className={`${
-              openBuildings.length % 2 === 0 ? 'col-span-2 ' : ''
-            }inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-violet-950/75 active:bg-violet-800/80 border border-violet-400/60 text-amber-100 font-display text-xs font-bold whitespace-nowrap transition-colors`}
+        <>
+          {mobilePlacesOpen && (
+            <div
+              className="md:hidden fixed inset-0 z-30 bg-black/50 backdrop-blur-[2px]"
+              onClick={() => setMobilePlacesOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+
+          <nav
+            aria-label="Greitas perėjimas"
+            className="md:hidden fixed bottom-3 inset-x-3 z-40 rounded-2xl bg-stone-950/92 border border-amber-700/65 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.88)] overflow-hidden"
           >
-            <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" />
-            <span className="truncate">Veikėjo kūrimas</span>
-          </button>
-        </nav>
+            {mobilePlacesOpen && (
+              <div className="p-2 pb-1.5 border-b border-amber-800/45 max-h-[52dvh] overflow-y-auto">
+                <div className="px-1.5 pb-1.5 flex items-center justify-between text-[10px] font-display uppercase tracking-wider text-amber-400/90 font-bold">
+                  <span>Miestelio vietos ({openBuildings.length})</span>
+                  <span className="text-stone-400 normal-case font-serif italic text-[11px]">
+                    Pasirinkite pastatą
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {openBuildings.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => handleBuildingClick(b)}
+                      className="flex items-center gap-1.5 px-2.5 py-2 rounded-xl bg-amber-950/55 active:bg-amber-800/80 border border-amber-500/45 text-amber-100 text-left transition-colors"
+                    >
+                      <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                      <span className="font-display text-[11px] font-bold leading-tight line-clamp-2">
+                        {b.name}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 p-1.5">
+              <button
+                type="button"
+                onClick={() => setMobilePlacesOpen((prev) => !prev)}
+                aria-expanded={mobilePlacesOpen}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-950/75 active:bg-amber-800/80 border border-amber-500/55 text-amber-100 font-display text-xs font-bold whitespace-nowrap transition-colors"
+              >
+                <MapPin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                <span>Vietos ({openBuildings.length})</span>
+                {mobilePlacesOpen ? (
+                  <ChevronDown className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                ) : (
+                  <ChevronUp className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={handleWizardClick}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-violet-950/80 active:bg-violet-800/80 border border-violet-400/60 text-amber-100 font-display text-xs font-bold whitespace-nowrap transition-colors"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+                <span className="truncate">Veikėjo kūrimas</span>
+              </button>
+            </div>
+          </nav>
+        </>
       )}
 
       {walkingTo && (

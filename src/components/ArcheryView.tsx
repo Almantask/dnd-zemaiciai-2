@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Eye, GraduationCap, Store, Target } from 'lucide-react';
-import { ArcheryItem } from '../types';
+import { ArcheryItem, ArcheryTopic } from '../types';
 import {
   ARCHERY_INSTRUCTOR,
   ARCHERY_ITEMS,
   ARCHERY_MERCHANT,
+  ARCHERY_RULES_TOPICS,
+  ARCHERY_TIPS_TOPICS,
 } from '../data/archeryData';
 import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
@@ -15,25 +17,29 @@ import {
   ArcheryMerchantDialogueWindow,
   ArcheryMerchantMenuState,
 } from './ArcheryDialogues';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
 interface ArcheryViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 export const ArcheryView: React.FC<ArcheryViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
-  const [merchantOpen, setMerchantOpen] = useState(false);
-  const [merchantMenu, setMerchantMenu] = useState<ArcheryMerchantMenuState>('root');
-  const [selectedItem, setSelectedItem] = useState<ArcheryItem | null>(null);
-  const [randomTipItem, setRandomTipItem] = useState<ArcheryItem | null>(null);
-
-  const [instructorOpen, setInstructorOpen] = useState(false);
-  const [instructorInitialTab, setInstructorInitialTab] =
-    useState<ArcheryInstructorTab>('taisykles');
-
+  const [lastMerchantMenu, setLastMerchantMenu] = useState<ArcheryMerchantMenuState>('root');
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
@@ -52,18 +58,198 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
     []
   );
 
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+    const third = subPath[2];
+
+    if (!first) {
+      return {
+        merchantOpen: false,
+        merchantMenu: 'root' as ArcheryMerchantMenuState,
+        selectedItem: null as ArcheryItem | null,
+        randomTipItem: null as ArcheryItem | null,
+        instructorOpen: false,
+        instructorTab: 'taisykles' as ArcheryInstructorTab,
+        instructorTopic: ARCHERY_RULES_TOPICS[0] as ArcheryTopic | null,
+      };
+    }
+
+    // 1. Lankininkas (Merchant NPC)
+    if (first === 'lankininkas' || first === 'pirklys') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (!secNorm) {
+        return {
+          merchantOpen: true,
+          merchantMenu: 'root' as ArcheryMerchantMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          instructorOpen: false,
+          instructorTab: 'taisykles' as ArcheryInstructorTab,
+          instructorTopic: null,
+        };
+      }
+      if (secNorm === 'ginklai' || secNorm === 'saudmenys' || secNorm === 'patarejas') {
+        return {
+          merchantOpen: true,
+          merchantMenu: secNorm as ArcheryMerchantMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          instructorOpen: false,
+          instructorTab: 'taisykles' as ArcheryInstructorTab,
+          instructorTopic: null,
+        };
+      }
+      if (secNorm === 'patarimas') {
+        const tipItem = findBySlugOrId(ARCHERY_ITEMS, third) ?? ARCHERY_ITEMS[0] ?? null;
+        return {
+          merchantOpen: true,
+          merchantMenu: 'patarimas' as ArcheryMerchantMenuState,
+          selectedItem: null,
+          randomTipItem: tipItem,
+          instructorOpen: false,
+          instructorTab: 'taisykles' as ArcheryInstructorTab,
+          instructorTopic: null,
+        };
+      }
+      const itemInMerchant = findBySlugOrId(ARCHERY_ITEMS, second);
+      if (itemInMerchant) {
+        return {
+          merchantOpen: true,
+          merchantMenu: (itemInMerchant.category === 'weapon'
+            ? 'ginklai'
+            : 'saudmenys') as ArcheryMerchantMenuState,
+          selectedItem: itemInMerchant,
+          randomTipItem: null,
+          instructorOpen: false,
+          instructorTab: 'taisykles' as ArcheryInstructorTab,
+          instructorTopic: null,
+        };
+      }
+      return {
+        merchantOpen: true,
+        merchantMenu: 'root' as ArcheryMerchantMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+        instructorOpen: false,
+        instructorTab: 'taisykles' as ArcheryInstructorTab,
+        instructorTopic: null,
+      };
+    }
+
+    // 2. Šaulys mokytojas (Instructor NPC)
+    if (first === 'mokytojas' || first === 'saulys-mokytojas' || first === 'instruktorius') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (secNorm === 'patarimai') {
+        const topic =
+          findBySlugOrId(ARCHERY_TIPS_TOPICS, third) ?? ARCHERY_TIPS_TOPICS[0] ?? null;
+        return {
+          merchantOpen: false,
+          merchantMenu: 'root' as ArcheryMerchantMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          instructorOpen: true,
+          instructorTab: 'patarimai' as ArcheryInstructorTab,
+          instructorTopic: topic,
+        };
+      }
+      if (secNorm === 'patarejas') {
+        return {
+          merchantOpen: false,
+          merchantMenu: 'root' as ArcheryMerchantMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          instructorOpen: true,
+          instructorTab: 'patarejas' as ArcheryInstructorTab,
+          instructorTopic: null,
+        };
+      }
+      const topic =
+        findBySlugOrId(ARCHERY_RULES_TOPICS, secNorm === 'taisykles' ? third : second) ??
+        ARCHERY_RULES_TOPICS[0] ??
+        null;
+      return {
+        merchantOpen: false,
+        merchantMenu: 'root' as ArcheryMerchantMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+        instructorOpen: true,
+        instructorTab: 'taisykles' as ArcheryInstructorTab,
+        instructorTopic: topic,
+      };
+    }
+
+    // 3. Direct archery item (#saudykla/<itemSlug> or #saudykla/preke/<itemSlug>)
+    const itemSeg = first === 'preke' ? second : subPath[0];
+    const matchedItem = findBySlugOrId(ARCHERY_ITEMS, itemSeg);
+    if (matchedItem) {
+      return {
+        merchantOpen: true,
+        merchantMenu:
+          lastMerchantMenu === 'patarejas'
+            ? 'patarejas'
+            : ((matchedItem.category === 'weapon'
+                ? 'ginklai'
+                : 'saudmenys') as ArcheryMerchantMenuState),
+        selectedItem: matchedItem,
+        randomTipItem: null,
+        instructorOpen: false,
+        instructorTab: 'taisykles' as ArcheryInstructorTab,
+        instructorTopic: null,
+      };
+    }
+
+    return {
+      merchantOpen: false,
+      merchantMenu: 'root' as ArcheryMerchantMenuState,
+      selectedItem: null,
+      randomTipItem: null,
+      instructorOpen: false,
+      instructorTab: 'taisykles' as ArcheryInstructorTab,
+      instructorTopic: null,
+    };
+  }, [subPath, lastMerchantMenu]);
+
+  const {
+    merchantOpen,
+    merchantMenu,
+    selectedItem,
+    randomTipItem,
+    instructorOpen,
+    instructorTab,
+    instructorTopic,
+  } = routeState;
+
+  const navigateArchery = (segments: string[], options?: SubPathNavigateOptions) => {
+    onNavigateSubPath?.(segments, options);
+  };
+
   const openMerchantDialog = () => {
-    setInstructorOpen(false);
-    setSelectedItem(null);
-    setMerchantMenu('root');
-    setMerchantOpen(true);
+    setLastMerchantMenu('root');
+    navigateArchery(['lankininkas']);
+  };
+
+  const setMerchantMenuAndRoute = (nextMenu: ArcheryMerchantMenuState) => {
+    setLastMerchantMenu(nextMenu);
+    if (nextMenu === 'root') {
+      navigateArchery(['lankininkas']);
+    } else if (nextMenu === 'patarimas') {
+      pickRandomTip();
+    } else {
+      navigateArchery(['lankininkas', nextMenu]);
+    }
   };
 
   const openInstructorDialog = (tab: ArcheryInstructorTab = 'taisykles') => {
-    setMerchantOpen(false);
-    setSelectedItem(null);
-    setInstructorInitialTab(tab);
-    setInstructorOpen(true);
+    if (tab === 'taisykles') {
+      navigateArchery(['mokytojas', 'taisykles']);
+    } else {
+      navigateArchery(['mokytojas', tab]);
+    }
+  };
+
+  const handleInstructorTopicSelect = (topic: ArcheryTopic) => {
+    navigateArchery(['mokytojas', instructorTab, getItemSlug(topic)]);
   };
 
   const pickRandomTip = () => {
@@ -74,16 +260,37 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
       const filtered = pool.filter((item) => item.id !== randomTipItem.id);
       next = filtered[Math.floor(Math.random() * filtered.length)];
     }
-    setRandomTipItem(next);
-    setSelectedItem(null);
-    setMerchantMenu('patarimas');
+    setLastMerchantMenu('patarimas');
+    navigateArchery(['lankininkas', 'patarimas', getItemSlug(next)]);
+  };
+
+  const handleSelectItem = (item: ArcheryItem | null) => {
+    if (!item) {
+      const targetMenu: ArcheryMerchantMenuState =
+        merchantMenu === 'patarejas'
+          ? 'patarejas'
+          : selectedItem?.category === 'weapon'
+          ? 'ginklai'
+          : 'saudmenys';
+      navigateArchery(['lankininkas', targetMenu]);
+      return;
+    }
+    if (merchantMenu === 'patarejas') {
+      setLastMerchantMenu('patarejas');
+    } else {
+      setLastMerchantMenu(item.category === 'weapon' ? 'ginklai' : 'saudmenys');
+    }
+    navigateArchery([getItemSlug(item)]);
   };
 
   const handleDirectItemClick = (item: ArcheryItem) => {
-    setInstructorOpen(false);
-    setMerchantOpen(true);
-    setMerchantMenu(item.category === 'weapon' ? 'ginklai' : 'saudmenys');
-    setSelectedItem(item);
+    setLastMerchantMenu(item.category === 'weapon' ? 'ginklai' : 'saudmenys');
+    navigateArchery([getItemSlug(item)]);
+  };
+
+  const closeAllDialogs = () => {
+    setLastMerchantMenu('root');
+    navigateArchery([]);
   };
 
   const anyDialogOpen = Boolean(isGlobalMenuOpen || merchantOpen || instructorOpen);
@@ -101,8 +308,14 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. LANKININKAS (ARCHERY MERCHANT) HOTSPOT */}
-          <div
-            onClick={openMerchantDialog}
+          <a
+            href={buildHash('archery', ['lankininkas'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openMerchantDialog();
+            }}
             onMouseEnter={() =>
               setHoveredLabel(`${ARCHERY_MERCHANT.name} — Lankai, arbaletai, strėlės ir dėklai`)
             }
@@ -113,13 +326,8 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
               width: `${ARCHERY_MERCHANT.hotspot.width}%`,
               height: `${ARCHERY_MERCHANT.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={ARCHERY_MERCHANT.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openMerchantDialog();
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center gap-1.5 group"
+            className="no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center gap-1.5 group"
           >
             {showHotspotHints && (
               <>
@@ -129,11 +337,17 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 2. ŠAULYS MOKYTOJAS (INSTRUCTOR) HOTSPOT */}
-          <div
-            onClick={() => openInstructorDialog('taisykles')}
+          <a
+            href={buildHash('archery', ['mokytojas', 'taisykles'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openInstructorDialog('taisykles');
+            }}
             onMouseEnter={() =>
               setHoveredLabel(
                 `${ARCHERY_INSTRUCTOR.name} — Šaudymo taisyklės, patarimai ir ką pirkti pagal lygį`
@@ -146,13 +360,8 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
               width: `${ARCHERY_INSTRUCTOR.hotspot.width}%`,
               height: `${ARCHERY_INSTRUCTOR.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={ARCHERY_INSTRUCTOR.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openInstructorDialog('taisykles');
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-sky-400/15 hover:ring-2 hover:ring-sky-300/80 hover:shadow-[0_0_28px_rgba(56,189,248,0.45)] flex flex-col items-center justify-center gap-1.5 group"
+            className="no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-sky-400/15 hover:ring-2 hover:ring-sky-300/80 hover:shadow-[0_0_28px_rgba(56,189,248,0.45)] flex flex-col items-center justify-center gap-1.5 group"
           >
             {showHotspotHints && (
               <>
@@ -162,15 +371,21 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 3. DIRECT DISPLAY ITEMS ON RACKS, TABLES & CRATES */}
           {counterHotspotItems.map((item) => {
             const hotspot = item.counterHotspot!;
             return (
-              <div
+              <a
                 key={item.id}
-                onClick={() => handleDirectItemClick(item)}
+                href={buildHash('archery', [getItemSlug(item)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleDirectItemClick(item);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(`${hotspot.label}: ${item.name} (${item.price})`)
                 }
@@ -181,13 +396,8 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
                   width: `${hotspot.width}%`,
                   height: `${hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={item.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleDirectItemClick(item);
-                }}
-                className={`absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.6)] flex ${
+                className={`no-underline absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.6)] flex ${
                   hotspot.labelAbove ? 'flex-col-reverse' : 'flex-col'
                 } items-center justify-center gap-1 group`}
               >
@@ -199,7 +409,7 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
         </>
@@ -280,26 +490,26 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
       {merchantOpen && (
         <ArcheryMerchantDialogueWindow
           menu={merchantMenu}
-          setMenu={setMerchantMenu}
+          setMenu={setMerchantMenuAndRoute}
           selectedItem={selectedItem}
-          setSelectedItem={setSelectedItem}
+          setSelectedItem={handleSelectItem}
           randomTipItem={randomTipItem}
           onPickRandomTip={pickRandomTip}
           weapons={weapons}
           ammoAndCases={ammoAndCases}
-          onClose={() => {
-            setMerchantOpen(false);
-            setSelectedItem(null);
-          }}
+          onClose={closeAllDialogs}
         />
       )}
 
       {/* ŠAULYS MOKYTOJAS DIALOGUE */}
       {instructorOpen && (
         <ArcheryInstructorDialogueWindow
-          initialTab={instructorInitialTab}
+          activeTab={instructorTab}
+          onSelectTab={openInstructorDialog}
+          selectedTopic={instructorTopic}
+          onSelectTopic={handleInstructorTopicSelect}
           onInspectShopItem={handleDirectItemClick}
-          onClose={() => setInstructorOpen(false)}
+          onClose={closeAllDialogs}
         />
       )}
 

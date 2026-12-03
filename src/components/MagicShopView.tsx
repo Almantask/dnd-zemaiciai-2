@@ -22,32 +22,194 @@ import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import { getMagicShopAdvice } from '../data/magicShopAdvisorData';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
 type MagicShopMenuState =
   | 'root'
   | MagicShopCategoryId
   | 'all'
   | 'paslaugos'
+  | 'patarejas'
   | 'patarimas';
+
+const MAGIC_MENU_TO_SLUG: Record<Exclude<MagicShopMenuState, 'root'>, string> = {
+  healing: 'gydymas',
+  alchemy: 'alchemija',
+  poisons: 'nuodai',
+  tools: 'irankiai',
+  focuses: 'fokusai',
+  books: 'knygos',
+  components: 'komponentai',
+  scrolls: 'ritiniai',
+  common_magic: 'magiski-daiktai',
+  jewelry: 'papuosalai',
+  magic_jewelry: 'magiski-papuosalai',
+  all: 'visos',
+  paslaugos: 'paslaugos',
+  patarejas: 'patarejas',
+  patarimas: 'patarimas',
+};
+
+const MAGIC_SLUG_TO_MENU: Record<string, MagicShopMenuState> = {
+  gydymas: 'healing',
+  healing: 'healing',
+  alchemija: 'alchemy',
+  alchemy: 'alchemy',
+  nuodai: 'poisons',
+  poisons: 'poisons',
+  irankiai: 'tools',
+  tools: 'tools',
+  fokusai: 'focuses',
+  focuses: 'focuses',
+  knygos: 'books',
+  books: 'books',
+  komponentai: 'components',
+  components: 'components',
+  ritiniai: 'scrolls',
+  scrolls: 'scrolls',
+  'magiski-daiktai': 'common_magic',
+  common_magic: 'common_magic',
+  'common-magic': 'common_magic',
+  papuosalai: 'jewelry',
+  jewelry: 'jewelry',
+  'magiski-papuosalai': 'magic_jewelry',
+  magic_jewelry: 'magic_jewelry',
+  'magic-jewelry': 'magic_jewelry',
+  visos: 'all',
+  all: 'all',
+  paslaugos: 'paslaugos',
+  patarejas: 'patarejas',
+  patarimas: 'patarimas',
+};
 
 interface MagicShopViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 export const MagicShopView: React.FC<MagicShopViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [menu, setMenu] = useState<MagicShopMenuState>('root');
-  const [selectedItem, setSelectedItem] = useState<MagicShopItem | null>(null);
-  const [randomTipItem, setRandomTipItem] = useState<MagicShopItem | null>(null);
+  const [lastListMenu, setLastListMenu] = useState<MagicShopMenuState>('root');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [hoveredOption, setHoveredOption] = useState<string | null>('healing');
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+    const third = subPath[2];
+
+    if (!first) {
+      return {
+        dialogOpen: false,
+        menu: 'root' as MagicShopMenuState,
+        selectedItem: null as MagicShopItem | null,
+        randomTipItem: null as MagicShopItem | null,
+      };
+    }
+
+    if (first === 'ziniuonis' || first === 'gedvydas' || first === 'zynys') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (!secNorm) {
+        return {
+          dialogOpen: true,
+          menu: 'root' as MagicShopMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+        };
+      }
+      const matchedMenu = MAGIC_SLUG_TO_MENU[secNorm];
+      if (matchedMenu === 'patarimas') {
+        return {
+          dialogOpen: true,
+          menu: 'patarimas' as MagicShopMenuState,
+          selectedItem: null,
+          randomTipItem: findBySlugOrId(MAGIC_SHOP_ITEMS, third) ?? MAGIC_SHOP_ITEMS[0] ?? null,
+        };
+      }
+      if (matchedMenu) {
+        return {
+          dialogOpen: true,
+          menu: matchedMenu,
+          selectedItem: null,
+          randomTipItem: null,
+        };
+      }
+      const itemInNpc = findBySlugOrId(MAGIC_SHOP_ITEMS, second);
+      if (itemInNpc) {
+        return {
+          dialogOpen: true,
+          menu: itemInNpc.category as MagicShopMenuState,
+          selectedItem: itemInNpc,
+          randomTipItem: null,
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: 'root' as MagicShopMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+      };
+    }
+
+    const directMenu = MAGIC_SLUG_TO_MENU[first];
+    if (directMenu) {
+      if (directMenu === 'patarimas') {
+        return {
+          dialogOpen: true,
+          menu: 'patarimas' as MagicShopMenuState,
+          selectedItem: null,
+          randomTipItem: findBySlugOrId(MAGIC_SHOP_ITEMS, second) ?? MAGIC_SHOP_ITEMS[0] ?? null,
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: directMenu,
+        selectedItem: null,
+        randomTipItem: null,
+      };
+    }
+
+    const itemSeg = first === 'preke' ? second : subPath[0];
+    const matchedItem = findBySlugOrId(MAGIC_SHOP_ITEMS, itemSeg);
+    if (matchedItem) {
+      return {
+        dialogOpen: true,
+        menu:
+          lastListMenu === 'all' || lastListMenu === 'patarejas'
+            ? lastListMenu
+            : (matchedItem.category as MagicShopMenuState),
+        selectedItem: matchedItem,
+        randomTipItem: null,
+      };
+    }
+
+    return {
+      dialogOpen: false,
+      menu: 'root' as MagicShopMenuState,
+      selectedItem: null,
+      randomTipItem: null,
+    };
+  }, [subPath, lastListMenu]);
+
+  const { dialogOpen, menu, selectedItem, randomTipItem } = routeState;
 
   const itemsByCategory = useMemo(() => {
     const grouped: Record<MagicShopCategoryId, MagicShopItem[]> = {
@@ -74,6 +236,11 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
     []
   );
 
+  const itemsById = useMemo(
+    () => new Map(MAGIC_SHOP_ITEMS.map((item) => [item.id, item])),
+    []
+  );
+
   const sceneHotspotItems = useMemo(
     () => MAGIC_SHOP_ITEMS.filter((item) => Boolean(item.sceneHotspot)),
     []
@@ -83,6 +250,7 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
     menu !== 'root' &&
     menu !== 'all' &&
     menu !== 'paslaugos' &&
+    menu !== 'patarejas' &&
     menu !== 'patarimas'
       ? categoryById.get(menu) ?? null
       : null;
@@ -130,12 +298,38 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
     return groups;
   }, [activeCategory, filteredItems]);
 
+  const setMenu = (nextMenu: MagicShopMenuState) => {
+    setLastListMenu(nextMenu);
+    if (nextMenu === 'root') {
+      onNavigateSubPath?.(['ziniuonis']);
+    } else if (nextMenu === 'patarimas') {
+      pickRandomTip();
+    } else {
+      onNavigateSubPath?.(['ziniuonis', MAGIC_MENU_TO_SLUG[nextMenu]]);
+    }
+  };
+
+  const setSelectedItem = (item: MagicShopItem | null) => {
+    if (!item) {
+      const backMenu: MagicShopMenuState =
+        menu === 'root' || menu === 'patarimas' || menu === 'paslaugos'
+          ? selectedItem?.category ?? 'healing'
+          : menu;
+      setMenu(backMenu);
+      return;
+    }
+    if (menu === 'all' || menu === 'patarejas') {
+      setLastListMenu(menu);
+    } else {
+      setLastListMenu(item.category);
+    }
+    onNavigateSubPath?.([getItemSlug(item)]);
+  };
+
   const openMerchantMenu = (initialMenu: MagicShopMenuState = 'root') => {
-    setSelectedItem(null);
     setSearchQuery('');
-    setMenu(initialMenu);
     setHoveredOption(initialMenu === 'root' ? 'healing' : null);
-    setDialogOpen(true);
+    setMenu(initialMenu);
   };
 
   const pickRandomTip = () => {
@@ -146,23 +340,20 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
       const filtered = pool.filter((item) => item.id !== randomTipItem.id);
       next = filtered[Math.floor(Math.random() * filtered.length)];
     }
-    setRandomTipItem(next);
-    setSelectedItem(null);
-    setMenu('patarimas');
-    setDialogOpen(true);
+    setLastListMenu('patarimas');
+    onNavigateSubPath?.(['ziniuonis', 'patarimas', getItemSlug(next)]);
   };
 
   const handleDirectItemClick = (item: MagicShopItem) => {
     setSearchQuery('');
-    setMenu(item.category);
-    setSelectedItem(item);
-    setDialogOpen(true);
+    setLastListMenu(item.category);
+    onNavigateSubPath?.([getItemSlug(item)]);
   };
 
   const closeDialog = () => {
-    setDialogOpen(false);
-    setSelectedItem(null);
+    setLastListMenu('root');
     setSearchQuery('');
+    onNavigateSubPath?.([]);
   };
 
   const anyDialogOpen = Boolean(isGlobalMenuOpen || dialogOpen);
@@ -180,8 +371,14 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. SHOPKEEPER (ŽINIUONIS GEDVYDAS) NPC HOTSPOT */}
-          <div
-            onClick={() => openMerchantMenu('root')}
+          <a
+            href={buildHash('magic_shop', ['ziniuonis'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openMerchantMenu('root');
+            }}
             onMouseEnter={() =>
               setHoveredLabel(
                 `${MAGIC_SHOP_MERCHANT.name} — Visos ${MAGIC_SHOP_ITEMS.length} prekės, 11 skyrių, paslaugos ir taisyklės`
@@ -194,13 +391,8 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
               width: `${MAGIC_SHOP_MERCHANT.hotspot.width}%`,
               height: `${MAGIC_SHOP_MERCHANT.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={MAGIC_SHOP_MERCHANT.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openMerchantMenu('root');
-            }}
-            className="absolute z-20 hover:z-30 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/90 hover:shadow-[0_0_32px_rgba(251,191,36,0.55)] flex flex-col items-center justify-start pt-1.5 gap-1 group"
+            className="no-underline absolute z-20 hover:z-30 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/90 hover:shadow-[0_0_32px_rgba(251,191,36,0.55)] flex flex-col items-center justify-start pt-1.5 gap-1 group"
           >
             {showHotspotHints && (
               <>
@@ -210,7 +402,7 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 2. DIRECT CLICKABLE WARES ON SHELVES & COUNTER */}
           {sceneHotspotItems.map((item) => {
@@ -229,9 +421,15 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                 : 'items-center';
 
             return (
-              <div
+              <a
                 key={item.id}
-                onClick={() => handleDirectItemClick(item)}
+                href={buildHash('magic_shop', [getItemSlug(item)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleDirectItemClick(item);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(
                     `${item.name} (${item.dndTerm}) — ${item.price}${
@@ -246,13 +444,8 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                   width: `${hotspot.width}%`,
                   height: `${hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={item.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleDirectItemClick(item);
-                }}
-                className={`absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_22px_rgba(251,191,36,0.55)] flex ${
+                className={`no-underline absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_22px_rgba(251,191,36,0.55)] flex ${
                   hotspot.labelAbove ? 'flex-col-reverse' : 'flex-col'
                 } ${alignClass} ${justifyClass} gap-0.5 group`}
               >
@@ -264,7 +457,7 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
         </>
@@ -361,7 +554,10 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
         >
           {/* ======================== ROOT MENU ======================== */}
           {menu === 'root' && !selectedItem && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+              <p className="lg:hidden text-amber-100/90 italic text-xs sm:text-sm leading-snug pb-2 border-b border-amber-700/35">
+                „{MAGIC_SHOP_MERCHANT.greeting}“
+              </p>
               <div className="lg:col-span-8 space-y-2">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-0.5 pl-1">
                   {MAGIC_SHOP_CATEGORIES.map((cat) => (
@@ -405,6 +601,17 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                   />
                   <ShieldOption
                     size="sm"
+                    label="✦ Patarimas pagal tavo lygį ir klasę"
+                    rightBadge="1–20 l."
+                    active={hoveredOption === 'patarejas'}
+                    onMouseEnter={() => setHoveredOption('patarejas')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setMenu('patarejas');
+                    }}
+                  />
+                  <ShieldOption
+                    size="sm"
                     label="Atsitiktinis žynio patarimas"
                     active={hoveredOption === 'patarimas'}
                     onMouseEnter={() => setHoveredOption('patarimas')}
@@ -421,7 +628,7 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                 </div>
               </div>
 
-              <div className="lg:col-span-4 border-t lg:border-t-0 lg:border-l border-amber-700/35 pt-4 lg:pt-0 lg:pl-5 space-y-3">
+              <div className="hidden lg:block lg:col-span-4 lg:border-l border-amber-700/35 lg:pl-5 space-y-3">
                 <p className="text-amber-100/95 italic text-sm sm:text-base leading-relaxed">
                   „{MAGIC_SHOP_MERCHANT.greeting}“
                 </p>
@@ -451,79 +658,64 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
           {/* ======================== CATEGORY OR ALL ITEMS VIEW ======================== */}
           {(activeCategory || menu === 'all') && !selectedItem && (
             <div className="space-y-3.5">
-              {/* Top Category Switcher & Back Link */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700/80 pb-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {MAGIC_SHOP_CATEGORIES.map((cat) => (
+              {/* Sticky Category Switcher, Search & Back Link */}
+              <div className="sticky -top-7 sm:-top-8 z-20 -mx-4 sm:-mx-10 px-4 sm:px-10 pt-2.5 pb-2.5 bg-[#0e0b09]/95 backdrop-blur-md border-b border-stone-700/80 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+                    {MAGIC_SHOP_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setMenu(cat.id);
+                          setSearchQuery('');
+                        }}
+                        className={`px-2 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors ${
+                          menu === cat.id
+                            ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                            : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
+                        }`}
+                      >
+                        {cat.numberLabel}. {cat.shortTitle} ({itemsByCategory[cat.id].length})
+                      </button>
+                    ))}
                     <button
-                      key={cat.id}
                       type="button"
-                      onClick={() => {
-                        setMenu(cat.id);
-                        setSearchQuery('');
-                      }}
-                      className={`px-2 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold transition-colors ${
-                        menu === cat.id
+                      onClick={() => setMenu('all')}
+                      className={`px-2 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors ${
+                        menu === 'all'
                           ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
                           : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
                       }`}
                     >
-                      {cat.numberLabel}. {cat.shortTitle} ({itemsByCategory[cat.id].length})
+                      Visos ({MAGIC_SHOP_ITEMS.length})
                     </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => setMenu('all')}
-                    className={`px-2 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold transition-colors ${
-                      menu === 'all'
-                        ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
-                        : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
-                    }`}
-                  >
-                    Visos ({MAGIC_SHOP_ITEMS.length})
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setMenu('paslaugos');
+                      }}
+                      className="px-2 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors bg-sky-950/50 border border-sky-500/45 text-sky-200 hover:text-sky-100"
+                    >
+                      Paslaugos
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
-                      setMenu('paslaugos');
+                      setMenu('root');
                     }}
-                    className="px-2 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold transition-colors bg-sky-950/50 border border-sky-500/45 text-sky-200 hover:text-sky-100"
+                    className="text-sm text-[#fef08a] hover:underline font-serif italic shrink-0"
                   >
-                    Paslaugos
+                    ‹ Atgal į pagrindinį meniu
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setMenu('root');
-                  }}
-                  className="text-sm text-[#fef08a] hover:underline font-serif italic shrink-0"
-                >
-                  ‹ Atgal į pagrindinį meniu
-                </button>
-              </div>
-
-              {/* Category Intro + Search Input */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                {activeCategory ? (
-                  <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
-                    <strong className="not-italic font-display text-amber-300 mr-1.5">
-                      {activeCategory.numberLabel}. {activeCategory.title}:
-                    </strong>
-                    {activeCategory.intro}
-                  </p>
-                ) : (
-                  <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
-                    Visas Magijos ir žolelių parduotuvės sąrašas ({filteredItems.length} iš{' '}
-                    {MAGIC_SHOP_ITEMS.length}). Paspauskite bet kurią prekę norėdami atverti
-                    detales ir D&amp;D 5e mechaniką.
-                  </p>
-                )}
-
-                <div className="relative w-full sm:w-64 shrink-0">
+                {/* Search Input (stays sticky with category tabs) */}
+                <div className="relative w-full sm:max-w-xs sm:ml-auto">
                   <Search className="w-3.5 h-3.5 text-amber-400/80 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
@@ -531,7 +723,7 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Ieškoti (pvz., midus, nuodas, ring)..."
                     aria-label="Ieškoti prekės"
-                    className="w-full pl-8 pr-8 py-1.5 rounded bg-black/55 border border-stone-700 focus:border-amber-400 text-xs sm:text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
+                    className="w-full pl-8 pr-8 py-1.5 rounded bg-black/65 border border-stone-700 focus:border-amber-400 text-xs sm:text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -545,6 +737,22 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                   )}
                 </div>
               </div>
+
+              {/* Category Intro */}
+              {activeCategory ? (
+                <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
+                  <strong className="not-italic font-display text-amber-300 mr-1.5">
+                    {activeCategory.numberLabel}. {activeCategory.title}:
+                  </strong>
+                  {activeCategory.intro}
+                </p>
+              ) : (
+                <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
+                  Visas Magijos ir žolelių parduotuvės sąrašas ({filteredItems.length} iš{' '}
+                  {MAGIC_SHOP_ITEMS.length}). Paspauskite bet kurią prekę norėdami atverti detales
+                  ir D&amp;D 5e mechaniką.
+                </p>
+              )}
 
               {/* Optional DM Note (e.g. Poison 4 types) */}
               {activeCategory?.dmNote && (
@@ -563,45 +771,78 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                   perjunkite į „Visos ({MAGIC_SHOP_ITEMS.length})“.
                 </div>
               ) : menu === 'all' ? (
-                <div className="overflow-x-auto rounded border border-stone-700/80 bg-black/40">
-                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                    <thead>
-                      <tr className="border-b border-stone-700 bg-amber-950/40 text-amber-300 font-display uppercase text-[11px] tracking-wider">
-                        <th className="py-2 px-3">Prekė (XV a.)</th>
-                        <th className="py-2 px-3">Oficialus 5e terminas</th>
-                        <th className="py-2 px-3 hidden lg:table-cell">Skyrius</th>
-                        <th className="py-2 px-3 whitespace-nowrap">Kaina</th>
-                        <th className="py-2 px-3 whitespace-nowrap hidden sm:table-cell">
-                          Savybė / Retumas
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-800/80">
-                      {filteredItems.map((item) => {
-                        const cat = categoryById.get(item.category);
-                        return (
-                          <tr
-                            key={item.id}
-                            onClick={() => setSelectedItem(item)}
-                            className="hover:bg-amber-900/25 cursor-pointer transition-colors"
-                          >
-                            <td className="py-2 px-3 font-bold text-[#fef08a]">{item.name}</td>
-                            <td className="py-2 px-3 text-stone-400 italic">{item.dndTerm}</td>
-                            <td className="py-2 px-3 text-stone-300 hidden lg:table-cell">
-                              {cat ? `${cat.numberLabel}. ${cat.shortTitle}` : ''}
-                            </td>
-                            <td className="py-2 px-3 text-amber-200 font-display font-bold whitespace-nowrap">
+                <>
+                  {/* Mobile Stacked Cards (zero horizontal clipping) */}
+                  <div className="md:hidden divide-y divide-stone-800/85 rounded border border-stone-700/80 bg-black/40">
+                    {filteredItems.map((item) => {
+                      const cat = categoryById.get(item.category);
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedItem(item)}
+                          className="w-full text-left p-3 hover:bg-amber-900/25 active:bg-amber-900/35 transition-colors space-y-1 cursor-pointer"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <span className="font-bold text-sm text-[#fef08a] leading-snug">
+                              {item.name}
+                            </span>
+                            <span className="text-xs text-amber-200 font-display font-bold text-right shrink-0">
                               {item.price}
-                            </td>
-                            <td className="py-2 px-3 text-stone-300 whitespace-nowrap hidden sm:table-cell">
-                              {item.metaBadge || '—'}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                            </span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs">
+                            <span className="text-stone-400 italic">{item.dndTerm}</span>
+                            <span className="text-stone-300">
+                              {item.metaBadge || (cat ? cat.shortTitle : '')}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto rounded border border-stone-700/80 bg-black/40">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-stone-700 bg-amber-950/40 text-amber-300 font-display uppercase text-[11px] tracking-wider">
+                          <th className="py-2 px-3">Prekė (XV a.)</th>
+                          <th className="py-2 px-3">Oficialus 5e terminas</th>
+                          <th className="py-2 px-3 hidden lg:table-cell">Skyrius</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Kaina</th>
+                          <th className="py-2 px-3 whitespace-nowrap hidden sm:table-cell">
+                            Savybė / Retumas
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-stone-800/80">
+                        {filteredItems.map((item) => {
+                          const cat = categoryById.get(item.category);
+                          return (
+                            <tr
+                              key={item.id}
+                              onClick={() => setSelectedItem(item)}
+                              className="hover:bg-amber-900/25 cursor-pointer transition-colors"
+                            >
+                              <td className="py-2 px-3 font-bold text-[#fef08a]">{item.name}</td>
+                              <td className="py-2 px-3 text-stone-400 italic">{item.dndTerm}</td>
+                              <td className="py-2 px-3 text-stone-300 hidden lg:table-cell">
+                                {cat ? `${cat.numberLabel}. ${cat.shortTitle}` : ''}
+                              </td>
+                              <td className="py-2 px-3 text-amber-200 font-display font-bold whitespace-nowrap">
+                                {item.price}
+                              </td>
+                              <td className="py-2 px-3 text-stone-300 whitespace-nowrap hidden sm:table-cell">
+                                {item.metaBadge || '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <div className="space-y-3">
                   {groupedCategoryItems.map((group) => (
@@ -631,6 +872,28 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                 </div>
               )}
             </div>
+          )}
+
+          {/* ======================== LEVEL & CLASS ADVISOR ======================== */}
+          {menu === 'patarejas' && !selectedItem && (
+            <NpcAdvisorPanel
+              idPrefix="magic-shop-advisor"
+              headerTitle="Žiniuonio Gedvydo patarimas pagal tavo lygį ir klasę"
+              onBack={() => setMenu('root')}
+              classContextMode="magic"
+              getAdvice={getMagicShopAdvice}
+              itemsHeading="Rekomenduojamos prekės pas Žiniuonį Gedvydą (paspausk norėdamas peržiūrėti):"
+              resolveItem={(entry) => {
+                const item = itemsById.get(entry.itemId);
+                if (!item) return null;
+                return {
+                  entry,
+                  name: item.name,
+                  price: item.price,
+                  onSelect: () => setSelectedItem(item),
+                };
+              }}
+            />
           )}
 
           {/* ======================== SERVICES & CRAFTING RULES ======================== */}
@@ -797,16 +1060,7 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (
-                        menu === 'root' ||
-                        menu === 'patarimas' ||
-                        menu === 'paslaugos'
-                      ) {
-                        setMenu(selectedItem.category);
-                      }
-                      setSelectedItem(null);
-                    }}
+                    onClick={() => setSelectedItem(null)}
                     className="text-sm text-[#fef08a] hover:underline font-serif italic"
                   >
                     ‹ Grįžti į sąrašą

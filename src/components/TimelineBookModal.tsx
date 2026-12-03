@@ -3,12 +3,14 @@ import { ChevronLeft, ChevronRight, ScrollText, X } from 'lucide-react';
 import { TIMELINE_ERAS } from '../data/timelineData';
 import { TimelineEntry, TimelineEra } from '../types';
 
+export type TimelineTabId = 'all' | 'seniai' | 'tevu-laikais' | 'pastaraisiais-metais';
+
 interface TimelineBookModalProps {
   isOpen: boolean;
   onClose: () => void;
+  activeTab?: TimelineTabId;
+  onChangeTab?: (tab: TimelineTabId) => void;
 }
-
-type TimelineTabId = 'all' | 'seniai' | 'tevu-laikais' | 'pastaraisiais-metais';
 
 interface TimelineTab {
   id: TimelineTabId;
@@ -16,7 +18,7 @@ interface TimelineTab {
   title: string;
 }
 
-const TIMELINE_TABS: TimelineTab[] = [
+export const TIMELINE_TABS: TimelineTab[] = [
   { id: 'all', label: 'Visa juosta', title: 'Visa Žemaitijos laiko juosta (1236–1398)' },
   { id: 'seniai', label: 'Seniai', title: 'Seniai (1236–1260)' },
   { id: 'tevu-laikais', label: 'Tėvų laikais', title: 'Tėvų laikais (1316–1392)' },
@@ -308,17 +310,46 @@ const TimelineEraEtching: React.FC<{ era: TimelineEra }> = ({ era }) => {
   );
 };
 
-export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, onClose }) => {
-  const [activeTabIndex, setActiveTabIndex] = useState(0);
+export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({
+  isOpen,
+  onClose,
+  activeTab: controlledTab,
+  onChangeTab,
+}) => {
+  const [internalTabIndex, setInternalTabIndex] = useState(0);
   const [showIllustrationInfo, setShowIllustrationInfo] = useState(false);
 
-  // Reset to full timeline spread whenever reopened
+  const controlledIndex = controlledTab
+    ? Math.max(
+        0,
+        TIMELINE_TABS.findIndex((t) => t.id === controlledTab)
+      )
+    : -1;
+  const activeTabIndex = controlledIndex >= 0 ? controlledIndex : internalTabIndex;
+
+  const selectTabIndex = (nextIndexOrUpdater: number | ((prev: number) => number)) => {
+    const nextIdx =
+      typeof nextIndexOrUpdater === 'function'
+        ? nextIndexOrUpdater(activeTabIndex)
+        : nextIndexOrUpdater;
+    const clamped = Math.max(0, Math.min(TIMELINE_TABS.length - 1, nextIdx));
+    setShowIllustrationInfo(false);
+    if (onChangeTab) {
+      onChangeTab(TIMELINE_TABS[clamped].id);
+    } else {
+      setInternalTabIndex(clamped);
+    }
+  };
+
+  // Reset illustration overlay whenever reopened or tab changes
   useEffect(() => {
     if (isOpen) {
-      setActiveTabIndex(0);
+      if (!controlledTab) {
+        setInternalTabIndex(0);
+      }
       setShowIllustrationInfo(false);
     }
-  }, [isOpen]);
+  }, [isOpen, controlledTab]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -326,14 +357,16 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
       if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowLeft') {
-        setActiveTabIndex((prev) => Math.max(0, prev - 1));
+        const nextIdx = Math.max(0, activeTabIndex - 1);
+        if (nextIdx !== activeTabIndex) selectTabIndex(nextIdx);
       } else if (e.key === 'ArrowRight') {
-        setActiveTabIndex((prev) => Math.min(TIMELINE_TABS.length - 1, prev + 1));
+        const nextIdx = Math.min(TIMELINE_TABS.length - 1, activeTabIndex + 1);
+        if (nextIdx !== activeTabIndex) selectTabIndex(nextIdx);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, activeTabIndex, onChangeTab]);
 
   if (!isOpen) return null;
 
@@ -382,7 +415,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
         {/* LEFT METAL CLASP (Previous tab) */}
         <button
           type="button"
-          onClick={() => setActiveTabIndex((prev) => Math.max(0, prev - 1))}
+          onClick={() => selectTabIndex((prev) => Math.max(0, prev - 1))}
           disabled={activeTabIndex === 0}
           title={activeTabIndex > 0 ? 'Ankstesnis skyrius (←)' : 'Pirmasis skyrius'}
           className="hidden sm:flex absolute left-0 top-1/2 -translate-y-1/2 z-30 items-center group disabled:opacity-75 cursor-pointer disabled:cursor-default focus:outline-none"
@@ -453,7 +486,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
         <button
           type="button"
           onClick={() =>
-            setActiveTabIndex((prev) => Math.min(TIMELINE_TABS.length - 1, prev + 1))
+            selectTabIndex((prev) => Math.min(TIMELINE_TABS.length - 1, prev + 1))
           }
           disabled={activeTabIndex === TIMELINE_TABS.length - 1}
           title={
@@ -642,8 +675,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
                     key={tab.id}
                     type="button"
                     onClick={() => {
-                      setActiveTabIndex(idx);
-                      setShowIllustrationInfo(false);
+                      selectTabIndex(idx);
                     }}
                     title={tab.title}
                     className={`group relative flex items-end transition-all duration-200 focus:outline-none ${
@@ -811,7 +843,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
                       </span>
                       <button
                         type="button"
-                        onClick={() => setActiveTabIndex(1)}
+                        onClick={() => selectTabIndex(1)}
                         className="flex items-center gap-1 font-bold hover:text-[#2b1a0c] transition-colors"
                       >
                         Skyrius: Seniai
@@ -903,7 +935,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
                     <div className="relative z-10 shrink-0 mt-2.5 pt-2 border-t border-[#8c6f48]/30 flex items-center justify-between text-xs text-[#63482b] font-display">
                       <button
                         type="button"
-                        onClick={() => setActiveTabIndex(1)}
+                        onClick={() => selectTabIndex(1)}
                         className="flex items-center gap-1 font-bold hover:text-[#2b1a0c] transition-colors"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
@@ -914,7 +946,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
                       </span>
                       <button
                         type="button"
-                        onClick={() => setActiveTabIndex(3)}
+                        onClick={() => selectTabIndex(3)}
                         className="flex items-center gap-1 font-bold hover:text-[#2b1a0c] transition-colors"
                       >
                         Pastaraisiais metais
@@ -983,7 +1015,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
                     <div className="relative z-10 shrink-0 mt-2.5 pt-2 border-t border-[#8c6f48]/30 flex items-center justify-between text-xs text-[#63482b] font-display">
                       <button
                         type="button"
-                        onClick={() => setActiveTabIndex((prev) => Math.max(0, prev - 1))}
+                        onClick={() => selectTabIndex((prev) => Math.max(0, prev - 1))}
                         disabled={activeTabIndex === 0}
                         className="flex items-center gap-1 font-bold hover:text-[#2b1a0c] disabled:opacity-35 disabled:pointer-events-none transition-colors"
                       >
@@ -998,7 +1030,7 @@ export const TimelineBookModal: React.FC<TimelineBookModalProps> = ({ isOpen, on
                       <button
                         type="button"
                         onClick={() =>
-                          setActiveTabIndex((prev) =>
+                          selectTabIndex((prev) =>
                             Math.min(TIMELINE_TABS.length - 1, prev + 1)
                           )
                         }

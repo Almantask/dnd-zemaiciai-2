@@ -1,4 +1,12 @@
 import { ArcheryItem, ArcheryTopic } from '../types';
+import {
+  ADVISOR_CLASSES,
+  AdvisorClassId,
+  AdvisorClassOption,
+} from './advisorTypes';
+
+export { ADVISOR_CLASSES };
+export type { AdvisorClassId, AdvisorClassOption };
 
 export const ARCHERY_MERCHANT = {
   name: 'Lankininkas',
@@ -450,123 +458,8 @@ export const ARCHERY_TIPS_TOPICS: ArcheryTopic[] = [
 
 // =========================================================================
 // INTERAKTYVUS PATARĖJAS PAGAL KLASĘ IR LYGĮ
+// (ADVISOR_CLASSES ir AdvisorClassId importuojami iš ./advisorTypes)
 // =========================================================================
-export type AdvisorClassId =
-  | 'Fighter'
-  | 'Ranger'
-  | 'Rogue'
-  | 'Barbarian'
-  | 'Paladin'
-  | 'Monk'
-  | 'Bard'
-  | 'Cleric'
-  | 'Druid'
-  | 'Wizard'
-  | 'Sorcerer'
-  | 'Warlock'
-  | 'Artificer';
-
-export interface AdvisorClassOption {
-  id: AdvisorClassId;
-  ltLabel: string;
-  balticRole: string;
-  proficiencyLabel: string;
-  hasExtraAttackAt5: boolean;
-}
-
-export const ADVISOR_CLASSES: AdvisorClassOption[] = [
-  {
-    id: 'Ranger',
-    ltLabel: 'Ranger',
-    balticRole: 'Medžiotojas, pėdsekys, kūlgrindų vedlys',
-    proficiencyLabel: 'Visi paprastieji ir kariniai ginklai (Simple & Martial)',
-    hasExtraAttackAt5: true,
-  },
-  {
-    id: 'Fighter',
-    ltLabel: 'Fighter',
-    balticRole: 'Bajoras raitelis, samdinys, šaulys',
-    proficiencyLabel: 'Visi paprastieji ir kariniai ginklai (Simple & Martial)',
-    hasExtraAttackAt5: true,
-  },
-  {
-    id: 'Rogue',
-    ltLabel: 'Rogue',
-    balticRole: 'Šnipas, kontrabandininkas, pervedėjas',
-    proficiencyLabel: 'Paprastieji ginklai + Vienarankis arbaletas',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Bard',
-    ltLabel: 'Bard',
-    balticRole: 'Dainius, kanklininkas, vaidila',
-    proficiencyLabel: 'Paprastieji ginklai + Vienarankis arbaletas (Valor — visi Martial)',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Barbarian',
-    ltLabel: 'Barbarian',
-    balticRole: 'Girių karys, žvėries dvasios vedamas',
-    proficiencyLabel: 'Visi paprastieji ir kariniai ginklai (Simple & Martial)',
-    hasExtraAttackAt5: true,
-  },
-  {
-    id: 'Paladin',
-    ltLabel: 'Paladin',
-    balticRole: 'Priesaikos karys, riteris',
-    proficiencyLabel: 'Visi paprastieji ir kariniai ginklai (Simple & Martial)',
-    hasExtraAttackAt5: true,
-  },
-  {
-    id: 'Monk',
-    ltLabel: 'Monk',
-    balticRole: 'Kūlgrindų bėgikas, rytų kovotojas',
-    proficiencyLabel: 'Paprastieji ginklai (Kensei — gali pasirinkti Kukmedžio lanką)',
-    hasExtraAttackAt5: true,
-  },
-  {
-    id: 'Cleric',
-    ltLabel: 'Cleric',
-    balticRole: 'Vaidila, žynys, dvasininkas',
-    proficiencyLabel: 'Paprastieji ginklai (Tempest / War — visi Martial)',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Druid',
-    ltLabel: 'Druid',
-    balticRole: 'Žynys, žolininkė, girių sargas',
-    proficiencyLabel: 'Svaidomieji smiginiai (Dart), Odinė svaidyklė (Sling)',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Artificer',
-    ltLabel: 'Artificer',
-    balticRole: 'Meistras išradėjas',
-    proficiencyLabel: 'Paprastieji ginklai (Battle Smith — visi Martial; Repeating Shot!)',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Warlock',
-    ltLabel: 'Warlock',
-    balticRole: 'Sandėrio burtininkas',
-    proficiencyLabel: 'Paprastieji ginklai (Hexblade / Pact of the Blade — Martial)',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Wizard',
-    ltLabel: 'Wizard',
-    balticRole: 'Raštingas mokslinčius, burtininkas',
-    proficiencyLabel: 'Tik Smiginiai (Dart), Svaidyklė (Sling), Lengvasis arbaletas',
-    hasExtraAttackAt5: false,
-  },
-  {
-    id: 'Sorcerer',
-    ltLabel: 'Sorcerer',
-    balticRole: 'Žaibo trenktas, laumės palikuonis',
-    proficiencyLabel: 'Tik Smiginiai (Dart), Svaidyklė (Sling), Lengvasis arbaletas',
-    hasExtraAttackAt5: false,
-  },
-];
 
 export interface GearRecommendationItem {
   itemId: string;

@@ -29,7 +29,16 @@ import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
-import { TimelineBookModal } from './TimelineBookModal';
+import { TimelineBookModal, TimelineTabId, TIMELINE_TABS } from './TimelineBookModal';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+  slugifyLt,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
 export interface HoveredEntityState {
   entity: ArchiveEntity;
@@ -86,10 +95,12 @@ const renderFormattedParagraph = (
       }
 
       return (
-        <button
+        <a
           key={i}
-          type="button"
+          href={buildHash('archive', ['metrastis', entity.id])}
           onClick={(e) => {
+            if (isModifiedClick(e)) return;
+            e.preventDefault();
             e.stopPropagation();
             onHoverEntity?.(null);
             onSelectEntity?.(entity.id);
@@ -123,7 +134,7 @@ const renderFormattedParagraph = (
           className="inline font-serif font-bold text-[#1f5e30] hover:text-[#13421f] underline decoration-[#246636]/55 hover:decoration-[#13421f] decoration-[1.5px] underline-offset-[3px] rounded-sm px-0.5 -mx-0.5 hover:bg-[#246636]/12 transition-colors cursor-pointer focus:outline-none focus:ring-1 focus:ring-[#246636]"
         >
           {label}
-        </button>
+        </a>
       );
     }
     return <React.Fragment key={i}>{part}</React.Fragment>;
@@ -679,17 +690,56 @@ const SepiaEtchingIllustration: React.FC<{
   );
 };
 
+const SPREAD_SLUG_MAP: Record<string, string> = {
+  prologue: 'prologas',
+  'session-1': 'sesija-1',
+  'session-2': 'sesija-2',
+};
+
+function getSpreadSlug(spread: BookSpread): string {
+  return SPREAD_SLUG_MAP[spread.id] ?? slugifyLt(spread.tabLabel || spread.id);
+}
+
+function findSpreadIndex(segment: string | undefined): number {
+  if (!segment) return -1;
+  const norm = normalizeSegment(segment);
+  return ARCHIVE_BOOK_SPREADS.findIndex(
+    (s) =>
+      s.id.toLowerCase() === segment.toLowerCase() ||
+      normalizeSegment(s.id) === norm ||
+      getSpreadSlug(s) === norm ||
+      slugifyLt(s.tabLabel) === norm
+  );
+}
+
+function findArchiveEntity(segment: string | undefined): ArchiveEntity | null {
+  if (!segment) return null;
+  const exact = ARCHIVE_ENTITIES[segment];
+  if (exact) return exact;
+  const norm = normalizeSegment(segment);
+  for (const entity of Object.values(ARCHIVE_ENTITIES)) {
+    if (normalizeSegment(entity.id) === norm || slugifyLt(entity.title) === norm) {
+      return entity;
+    }
+  }
+  return null;
+}
+
 interface ArchiveViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
   /** True while the chronicle book or wall map covers the scene. */
   onReaderOpenChange?: (open: boolean) => void;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 export const ArchiveView: React.FC<ArchiveViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
   onReaderOpenChange,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
   // Default book page is the one marked with isBookmarked (previous session)
   const defaultBookIndex = useMemo(() => {
@@ -697,8 +747,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     return idx >= 0 ? idx : Math.max(0, ARCHIVE_BOOK_SPREADS.length - 1);
   }, []);
 
-  const [bookModalOpen, setBookModalOpen] = useState(false);
-  const [currentSpreadIndex, setCurrentSpreadIndex] = useState(defaultBookIndex);
+  const [lastSpreadIndex, setLastSpreadIndex] = useState(defaultBookIndex);
   const [showIllustrationInfo, setShowIllustrationInfo] = useState(false);
   const [mobileBookTab, setMobileBookTab] = useState<'text' | 'illustration'>('text');
 
@@ -706,9 +755,168 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   const [entityHistory, setEntityHistory] = useState<string[]>([]);
   const [hoveredEntity, setHoveredEntity] = useState<HoveredEntityState | null>(null);
 
-  const activeEntityId =
-    entityHistory.length > 0 ? entityHistory[entityHistory.length - 1] : null;
+  const [showHotspotHints, setShowHotspotHints] = useState(true);
+  const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+
+  // Derive active overlay / modal state from URL subPath
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+
+    if (!first) {
+      return {
+        mode: 'scene' as const,
+        spreadIndex: lastSpreadIndex,
+        entityId: null as string | null,
+        timelineTab: 'all' as TimelineTabId,
+        trophy: ARCHIVE_TROPHIES[0] ?? null,
+      };
+    }
+
+    if (first === 'laiko-juosta' || first === 'timeline') {
+      const tabNorm = second ? normalizeSegment(second) : '';
+      const matchedTab =
+        TIMELINE_TABS.find((t) => t.id === tabNorm)?.id ?? ('all' as TimelineTabId);
+      return {
+        mode: 'timeline' as const,
+        spreadIndex: lastSpreadIndex,
+        entityId: null as string | null,
+        timelineTab: matchedTab,
+        trophy: ARCHIVE_TROPHIES[0] ?? null,
+      };
+    }
+
+    if (
+      first === 'metrastis' ||
+      first === 'knyga' ||
+      first === 'chronicle' ||
+      first === 'book'
+    ) {
+      const targetSeg = second === 'irasas' ? subPath[2] : second;
+      const entity = findArchiveEntity(targetSeg);
+      if (entity) {
+        return {
+          mode: 'book' as const,
+          spreadIndex: lastSpreadIndex,
+          entityId: entity.id,
+          timelineTab: 'all' as TimelineTabId,
+          trophy: ARCHIVE_TROPHIES[0] ?? null,
+        };
+      }
+      const spreadIdx = findSpreadIndex(targetSeg);
+      return {
+        mode: 'book' as const,
+        spreadIndex: spreadIdx >= 0 ? spreadIdx : defaultBookIndex,
+        entityId: null as string | null,
+        timelineTab: 'all' as TimelineTabId,
+        trophy: ARCHIVE_TROPHIES[0] ?? null,
+      };
+    }
+
+    if (first === 'zemelapis' || first === 'map') {
+      return {
+        mode: 'map' as const,
+        spreadIndex: lastSpreadIndex,
+        entityId: null as string | null,
+        timelineTab: 'all' as TimelineTabId,
+        trophy: ARCHIVE_TROPHIES[0] ?? null,
+      };
+    }
+
+    if (first === 'trofejai' || first === 'trophies') {
+      const trophy = findBySlugOrId(ARCHIVE_TROPHIES, second) ?? ARCHIVE_TROPHIES[0] ?? null;
+      return {
+        mode: 'trophies' as const,
+        spreadIndex: lastSpreadIndex,
+        entityId: null as string | null,
+        timelineTab: 'all' as TimelineTabId,
+        trophy,
+      };
+    }
+
+    // Direct entity or trophy shorthand (e.g. #archyvas/butigeidis or #archyvas/trophy-1)
+    const directEntity = findArchiveEntity(subPath[0]);
+    if (directEntity) {
+      return {
+        mode: 'book' as const,
+        spreadIndex: lastSpreadIndex,
+        entityId: directEntity.id,
+        timelineTab: 'all' as TimelineTabId,
+        trophy: ARCHIVE_TROPHIES[0] ?? null,
+      };
+    }
+
+    const directTrophy = findBySlugOrId(ARCHIVE_TROPHIES, subPath[0]);
+    if (directTrophy) {
+      return {
+        mode: 'trophies' as const,
+        spreadIndex: lastSpreadIndex,
+        entityId: null as string | null,
+        timelineTab: 'all' as TimelineTabId,
+        trophy: directTrophy,
+      };
+    }
+
+    return {
+      mode: 'scene' as const,
+      spreadIndex: lastSpreadIndex,
+      entityId: null as string | null,
+      timelineTab: 'all' as TimelineTabId,
+      trophy: ARCHIVE_TROPHIES[0] ?? null,
+    };
+  }, [subPath, lastSpreadIndex, defaultBookIndex]);
+
+  const bookModalOpen = routeState.mode === 'book';
+  const timelineModalOpen = routeState.mode === 'timeline';
+  const mapModalOpen = routeState.mode === 'map';
+  const inTrophyRoom = routeState.mode === 'trophies';
+  const currentSpreadIndex = routeState.spreadIndex;
+  const activeEntityId = routeState.entityId;
   const activeEntity = activeEntityId ? ARCHIVE_ENTITIES[activeEntityId] ?? null : null;
+  const selectedTrophy = routeState.trophy;
+
+  // Keep lastSpreadIndex and entityHistory synced when URL changes (e.g. Back/Forward)
+  useEffect(() => {
+    if (routeState.mode === 'book' && !routeState.entityId) {
+      setLastSpreadIndex(routeState.spreadIndex);
+    }
+  }, [routeState.mode, routeState.spreadIndex, routeState.entityId]);
+
+  useEffect(() => {
+    if (routeState.mode !== 'book' || !routeState.entityId) {
+      setEntityHistory([]);
+      return;
+    }
+    const targetId = routeState.entityId;
+    setEntityHistory((prev) => {
+      if (prev[prev.length - 1] === targetId) return prev;
+      const existingIdx = prev.lastIndexOf(targetId);
+      if (existingIdx >= 0) return prev.slice(0, existingIdx + 1);
+      return [...prev, targetId];
+    });
+  }, [routeState.mode, routeState.entityId]);
+
+  const navigateArchive = (segments: string[], options?: SubPathNavigateOptions) => {
+    onNavigateSubPath?.(segments, options);
+  };
+
+  const closeOverlay = () => {
+    setHoveredEntity(null);
+    setShowIllustrationInfo(false);
+    navigateArchive([]);
+  };
+
+  const setSpreadIndexAndRoute = (nextIdx: number) => {
+    const clamped = Math.max(0, Math.min(ARCHIVE_BOOK_SPREADS.length - 1, nextIdx));
+    const spread = ARCHIVE_BOOK_SPREADS[clamped];
+    setLastSpreadIndex(clamped);
+    setHoveredEntity(null);
+    setShowIllustrationInfo(false);
+    setMobileBookTab('text');
+    if (spread) {
+      navigateArchive(['metrastis', getSpreadSlug(spread)]);
+    }
+  };
 
   const openEntityPage = (entityId: string) => {
     if (!ARCHIVE_ENTITIES[entityId]) return;
@@ -719,12 +927,20 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       if (prev[prev.length - 1] === entityId) return prev;
       return [...prev, entityId];
     });
+    navigateArchive(['metrastis', entityId]);
   };
 
   const goBackFromEntity = () => {
     setHoveredEntity(null);
     setShowIllustrationInfo(false);
-    setEntityHistory((prev) => prev.slice(0, -1));
+    const nextHistory = entityHistory.slice(0, -1);
+    setEntityHistory(nextHistory);
+    if (nextHistory.length > 0) {
+      navigateArchive(['metrastis', nextHistory[nextHistory.length - 1]]);
+    } else {
+      const spread = ARCHIVE_BOOK_SPREADS[lastSpreadIndex] ?? ARCHIVE_BOOK_SPREADS[defaultBookIndex];
+      navigateArchive(['metrastis', getSpreadSlug(spread)]);
+    }
   };
 
   const returnToSessionSpread = (spreadIdx?: number) => {
@@ -732,61 +948,63 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     setShowIllustrationInfo(false);
     setMobileBookTab('text');
     setEntityHistory([]);
-    if (typeof spreadIdx === 'number') {
-      setCurrentSpreadIndex(spreadIdx);
-    }
+    const idx = typeof spreadIdx === 'number' ? spreadIdx : lastSpreadIndex;
+    const spread = ARCHIVE_BOOK_SPREADS[idx] ?? ARCHIVE_BOOK_SPREADS[defaultBookIndex];
+    setLastSpreadIndex(idx);
+    navigateArchive(['metrastis', getSpreadSlug(spread)]);
   };
 
-  const [mapModalOpen, setMapModalOpen] = useState(false);
-  const [timelineModalOpen, setTimelineModalOpen] = useState(false);
-
-  const [inTrophyRoom, setInTrophyRoom] = useState(false);
-  const [selectedTrophy, setSelectedTrophy] = useState<TrophyItem | null>(
-    ARCHIVE_TROPHIES[0] ?? null
-  );
-
-  const [showHotspotHints, setShowHotspotHints] = useState(true);
-  const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
-
   const openBookOnBookmark = () => {
-    setCurrentSpreadIndex(defaultBookIndex);
     setEntityHistory([]);
     setHoveredEntity(null);
     setMobileBookTab('text');
-    setBookModalOpen(true);
+    setLastSpreadIndex(defaultBookIndex);
+    const spread = ARCHIVE_BOOK_SPREADS[defaultBookIndex];
+    navigateArchive(spread ? ['metrastis', getSpreadSlug(spread)] : ['metrastis']);
+  };
+
+  const openTimelineModal = (tab: TimelineTabId = 'all') => {
+    navigateArchive(tab === 'all' ? ['laiko-juosta'] : ['laiko-juosta', tab]);
+  };
+
+  const openMapsModal = () => {
+    navigateArchive(['zemelapis']);
+  };
+
+  const openTrophyRoom = (trophy?: TrophyItem | null) => {
+    const target = trophy ?? ARCHIVE_TROPHIES[0] ?? null;
+    navigateArchive(target ? ['trofejai', getItemSlug(target)] : ['trofejai']);
   };
 
   useEffect(() => {
     if (!bookModalOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (entityHistory.length > 0) {
+        if (activeEntityId) {
           returnToSessionSpread();
         } else {
-          setBookModalOpen(false);
+          closeOverlay();
         }
-      } else if (e.key === 'Backspace' && entityHistory.length > 0) {
+      } else if (e.key === 'Backspace' && activeEntityId) {
         goBackFromEntity();
-      } else if (e.key === 'ArrowLeft' && entityHistory.length === 0) {
-        setCurrentSpreadIndex((prev) => Math.max(0, prev - 1));
-      } else if (e.key === 'ArrowRight' && entityHistory.length === 0) {
-        setCurrentSpreadIndex((prev) =>
-          Math.min(ARCHIVE_BOOK_SPREADS.length - 1, prev + 1)
-        );
+      } else if (e.key === 'ArrowLeft' && !activeEntityId) {
+        if (currentSpreadIndex > 0) {
+          setSpreadIndexAndRoute(currentSpreadIndex - 1);
+        }
+      } else if (e.key === 'ArrowRight' && !activeEntityId) {
+        if (currentSpreadIndex < ARCHIVE_BOOK_SPREADS.length - 1) {
+          setSpreadIndexAndRoute(currentSpreadIndex + 1);
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [bookModalOpen, entityHistory.length]);
-
-  const openMapsModal = () => {
-    setMapModalOpen(true);
-  };
+  }, [bookModalOpen, activeEntityId, currentSpreadIndex, entityHistory, lastSpreadIndex]);
 
   useEffect(() => {
     if (!mapModalOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMapModalOpen(false);
+      if (e.key === 'Escape') closeOverlay();
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -816,20 +1034,21 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. LARGE CHRONICLE BOOK ON TABLE (Middle) */}
-          <div
-            onClick={openBookOnBookmark}
+          <a
+            href={buildHash('archive', ['metrastis', getSpreadSlug(ARCHIVE_BOOK_SPREADS[defaultBookIndex])])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openBookOnBookmark();
+            }}
             onMouseEnter={() =>
               setHoveredLabel('Didžioji Metraščių Knyga — Prologas ir praėjusių sesijų istorijos')
             }
             onMouseLeave={() => setHoveredLabel(null)}
             style={{ left: '48%', top: '60.5%', width: '15%', height: '11%' }}
-            role="button"
-            tabIndex={0}
             aria-label="Didžioji Metraščių Knyga"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openBookOnBookmark();
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
+            className="block no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
           >
             {showHotspotHints && (
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-amber-900/95 border border-amber-300 text-amber-50 font-display text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform flex items-center gap-1.5">
@@ -837,11 +1056,17 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 Metraščių knyga
               </div>
             )}
-          </div>
+          </a>
 
           {/* 1B. TIMELINE BOOK ON ARCHIVE BOOKSHELF (Center-Right) */}
-          <div
-            onClick={() => setTimelineModalOpen(true)}
+          <a
+            href={buildHash('archive', ['laiko-juosta'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openTimelineModal('all');
+            }}
             onMouseEnter={() =>
               setHoveredLabel(
                 'Laiko juosta — Žemaitijos ir LDK įvykių chronologija (1236–1398)'
@@ -849,13 +1074,8 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
             }
             onMouseLeave={() => setHoveredLabel(null)}
             style={{ left: '62.5%', top: '29.5%', width: '13%', height: '31%' }}
-            role="button"
-            tabIndex={0}
             aria-label="Laiko juosta"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setTimelineModalOpen(true);
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
+            className="block no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
           >
             {showHotspotHints && (
               <div className="absolute top-2 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-amber-900/95 border border-amber-300 text-amber-50 font-display text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform flex items-center gap-1.5">
@@ -863,23 +1083,24 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 Laiko juosta
               </div>
             )}
-          </div>
+          </a>
 
           {/* 2A. WALL MAP IN LEFT CORNER */}
-          <div
-            onClick={openMapsModal}
+          <a
+            href={buildHash('archive', ['zemelapis'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openMapsModal();
+            }}
             onMouseEnter={() =>
               setHoveredLabel('LDK žemėlapis — Lietuvos Didžioji Kunigaikštystė, XV a.')
             }
             onMouseLeave={() => setHoveredLabel(null)}
             style={{ left: '2%', top: '28.5%', width: '23%', height: '31.5%' }}
-            role="button"
-            tabIndex={0}
             aria-label="Sieninis žemėlapis"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openMapsModal();
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] group"
+            className="block no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] group"
           >
             {showHotspotHints && (
               <div className="absolute top-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-stone-950/90 border border-amber-400/80 text-amber-200 font-display text-xs font-bold whitespace-nowrap shadow-lg group-hover:scale-110 transition-transform flex items-center gap-1.5">
@@ -887,23 +1108,24 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 LDK žemėlapis
               </div>
             )}
-          </div>
+          </a>
 
           {/* 3. DOORWAY TO TROPHY ROOM (Right) */}
-          <div
-            onClick={() => setInTrophyRoom(true)}
+          <a
+            href={buildHash('archive', ['trofejai'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openTrophyRoom();
+            }}
             onMouseEnter={() =>
               setHoveredLabel('Kitas kambarys — Trofėjų ir sesijų prisiminimų muziejus')
             }
             onMouseLeave={() => setHoveredLabel(null)}
             style={{ left: '78.5%', top: '26.5%', width: '17.5%', height: '43%' }}
-            role="button"
-            tabIndex={0}
             aria-label="Trofėjų kambarys"
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') setInTrophyRoom(true);
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
+            className="block no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
           >
             {showHotspotHints && (
               <div className="absolute top-6 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-amber-950/95 border border-amber-400 text-amber-100 font-display text-xs font-bold whitespace-nowrap shadow-lg group-hover:scale-110 transition-transform flex items-center gap-1.5">
@@ -911,7 +1133,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 Trofėjų menė →
               </div>
             )}
-          </div>
+          </a>
         </>
       )}
     >
@@ -961,7 +1183,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           <button
             type="button"
             onClick={onExit}
-            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-stone-600/70 text-stone-200 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-stone-600/70 text-stone-200 font-display text-[9.5px] font-bold"
           >
             <ArrowLeft className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="truncate max-w-full">Išeiti</span>
@@ -969,15 +1191,15 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           <button
             type="button"
             onClick={openBookOnBookmark}
-            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[9.5px] font-bold"
           >
             <BookOpen className="w-4 h-4 text-amber-300 shrink-0" />
-            <span className="truncate max-w-full">Metraščiai</span>
+            <span className="truncate max-w-full">Knyga</span>
           </button>
           <button
             type="button"
-            onClick={() => setTimelineModalOpen(true)}
-            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[10px] font-bold"
+            onClick={() => openTimelineModal('all')}
+            className="flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[9.5px] font-bold"
           >
             <ScrollText className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="truncate max-w-full">Laikas</span>
@@ -985,15 +1207,15 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           <button
             type="button"
             onClick={openMapsModal}
-            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-amber-500/50 text-amber-200 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-amber-500/50 text-amber-200 font-display text-[9.5px] font-bold"
           >
             <MapIcon className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="truncate max-w-full">Žemėlapis</span>
           </button>
           <button
             type="button"
-            onClick={() => setInTrophyRoom(true)}
-            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-amber-950/80 active:bg-amber-900 border border-amber-500/50 text-amber-100 font-display text-[10px] font-bold"
+            onClick={() => openTrophyRoom()}
+            className="flex flex-col items-center justify-center gap-0.5 px-0.5 py-1.5 rounded-xl bg-amber-950/80 active:bg-amber-900 border border-amber-500/50 text-amber-100 font-display text-[9.5px] font-bold"
           >
             <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="truncate max-w-full">Trofėjai</span>
@@ -1007,7 +1229,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       {bookModalOpen && currentSpread && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#050404]/95 backdrop-blur-md px-2 sm:px-5 py-2 sm:py-3.5 select-none overflow-hidden"
-          onClick={() => setBookModalOpen(false)}
+          onClick={closeOverlay}
         >
           {/* Subtle atmospheric nebula/arcane background glow at the screen edges (like reference image) */}
           <div
@@ -1032,7 +1254,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 if (activeEntity) {
                   goBackFromEntity();
                 } else if (currentSpreadIndex > 0) {
-                  setCurrentSpreadIndex((prev) => Math.max(0, prev - 1));
+                  setSpreadIndexAndRoute(currentSpreadIndex - 1);
                 }
               }}
               disabled={!activeEntity && currentSpreadIndex === 0}
@@ -1119,9 +1341,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
               type="button"
               onClick={() => {
                 if (!activeEntity && currentSpreadIndex < ARCHIVE_BOOK_SPREADS.length - 1) {
-                  setCurrentSpreadIndex((prev) =>
-                    Math.min(ARCHIVE_BOOK_SPREADS.length - 1, prev + 1)
-                  );
+                  setSpreadIndexAndRoute(currentSpreadIndex + 1);
                 }
               }}
               disabled={Boolean(activeEntity) || currentSpreadIndex === ARCHIVE_BOOK_SPREADS.length - 1}
@@ -1381,7 +1601,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 {/* Mobile Top-Right Close Button */}
                 <button
                   type="button"
-                  onClick={() => setBookModalOpen(false)}
+                  onClick={closeOverlay}
                   title="Užversti knygą (Esc)"
                   aria-label="Užversti knygą"
                   className="sm:hidden absolute -top-8 right-1 z-30 w-8 h-8 rounded-t-md bg-gradient-to-b from-[#6e2246] to-[#3b1024] border border-b-0 border-[#876b48] text-[#ebd5b3] flex items-center justify-center shadow-lg"
@@ -1395,7 +1615,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 {/* =========================================================== */}
                 <button
                   type="button"
-                  onClick={() => setBookModalOpen(false)}
+                  onClick={closeOverlay}
                   title="Užversti knygą (Esc)"
                   className="hidden sm:block absolute -right-2 sm:-right-3.5 top-[20%] z-30 group focus:outline-none"
                 >
@@ -1557,7 +1777,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                               {activeEntity.paragraphs.map((paragraph, index) => (
                                 <p
                                   key={index}
-                                  className="indent-5 sm:indent-8 text-left sm:text-justify"
+                                  className="indent-5 sm:indent-8 text-left sm:text-justify hyphens-auto"
                                 >
                                   {renderFormattedParagraph(
                                     paragraph,
@@ -1701,7 +1921,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                               {currentSpread.storyParagraphs.map((paragraph, index) => (
                                 <p
                                   key={index}
-                                  className="indent-5 sm:indent-8 text-left sm:text-justify"
+                                  className="indent-5 sm:indent-8 text-left sm:text-justify hyphens-auto"
                                 >
                                   {renderFormattedParagraph(
                                     paragraph,
@@ -1730,7 +1950,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              setCurrentSpreadIndex((prev) => Math.max(0, prev - 1));
+                              setSpreadIndexAndRoute(currentSpreadIndex - 1);
                             }}
                             disabled={currentSpreadIndex === 0}
                             className="flex items-center gap-1 font-bold hover:text-[#2b1a0c] disabled:opacity-35 disabled:pointer-events-none transition-colors"
@@ -1747,9 +1967,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                           <button
                             type="button"
                             onClick={() => {
-                              setCurrentSpreadIndex((prev) =>
-                                Math.min(ARCHIVE_BOOK_SPREADS.length - 1, prev + 1)
-                              );
+                              setSpreadIndexAndRoute(currentSpreadIndex + 1);
                             }}
                             disabled={
                               currentSpreadIndex === ARCHIVE_BOOK_SPREADS.length - 1
@@ -1831,11 +2049,13 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                               ? activeEntity.illustrationCaption
                               : currentSpread.illustrationCaption}
                           </p>
-                          {!activeEntity && (
-                            <p className="text-[11px] text-[#6e4e2c] italic mt-1">
-                              {currentSpread.illustrationPlaceholderNote}
-                            </p>
-                          )}
+                          {!activeEntity &&
+                            currentSpread.illustrationPlaceholderNote &&
+                            !/šablonas/i.test(currentSpread.illustrationPlaceholderNote) && (
+                              <p className="text-[11px] text-[#6e4e2c] italic mt-1">
+                                {currentSpread.illustrationPlaceholderNote}
+                              </p>
+                            )}
                         </div>
                       </div>
 
@@ -1918,7 +2138,9 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       {/* ===================================================================== */}
       <TimelineBookModal
         isOpen={timelineModalOpen}
-        onClose={() => setTimelineModalOpen(false)}
+        activeTab={routeState.timelineTab}
+        onChangeTab={(tab) => openTimelineModal(tab)}
+        onClose={closeOverlay}
       />
 
       {/* ===================================================================== */}
@@ -1927,7 +2149,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       {mapModalOpen && currentMap && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-[#050404]/95 p-3 sm:p-5"
-          onClick={() => setMapModalOpen(false)}
+          onClick={closeOverlay}
           role="dialog"
           aria-modal="true"
           aria-label={currentMap.title}
@@ -1941,7 +2163,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
 
           <button
             type="button"
-            onClick={() => setMapModalOpen(false)}
+            onClick={closeOverlay}
             aria-label="Uždaryti žemėlapį"
             className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 flex items-center gap-1.5 px-3 py-2 sm:px-3.5 sm:py-2 rounded-lg bg-stone-900/90 hover:bg-stone-800 border border-amber-700/50 text-amber-200 text-xs font-display tracking-wider uppercase shadow-md"
           >
@@ -1966,7 +2188,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
         <ShieldDialogFrame
           titlePlaque="Trofėjų ir Prisiminimų Menė"
           subtitlePlaque="Sesijų Muziejus"
-          onClose={() => setInTrophyRoom(false)}
+          onClose={closeOverlay}
           position="center"
           maxWidthClass="max-w-4xl"
         >
@@ -1983,7 +2205,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                   label={trophy.name}
                   rightBadge={trophy.sessionLabel}
                   active={selectedTrophy?.id === trophy.id}
-                  onClick={() => setSelectedTrophy(trophy)}
+                  onClick={() => openTrophyRoom(trophy)}
                 />
               ))}
 
@@ -1991,7 +2213,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                 <ShieldOption
                   size="md"
                   label="Grįžti į pagrindinį Archyvą"
-                  onClick={() => setInTrophyRoom(false)}
+                  onClick={closeOverlay}
                   muted
                 />
               </div>
@@ -2024,7 +2246,15 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
                       Sesijos prisiminimas / Istorija:
                     </div>
                     <p className="text-sm md:text-base text-stone-200 leading-relaxed">
-                      {selectedTrophy.fullStoryPlaceholder}
+                      {(() => {
+                        const cleaned = selectedTrophy.fullStoryPlaceholder
+                          .replace(/^\[Trofėjaus istorijos šablonas\]\s*/i, '')
+                          .trim();
+                        if (!cleaned || /^Čia įrašykite|^Vieta juokingam/i.test(cleaned)) {
+                          return 'Šio trofėjaus istorija bus įrašyta į metraštį po tolimesnių žygių.';
+                        }
+                        return cleaned;
+                      })()}
                     </p>
                   </div>
 

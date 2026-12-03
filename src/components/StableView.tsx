@@ -12,29 +12,262 @@ import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import { getStableAdvice } from '../data/stableAdvisorData';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
-type StableMenuState = 'root' | 'horses' | 'tack' | 'barding' | 'all_gear' | 'rules';
+type StableMenuState =
+  | 'root'
+  | 'horses'
+  | 'tack'
+  | 'barding'
+  | 'all_gear'
+  | 'rules'
+  | 'patarejas';
 type HorseTransactionMode = 'buy' | 'rent';
+
+const STABLE_MENU_TO_SLUG: Record<Exclude<StableMenuState, 'root'>, string> = {
+  horses: 'zirgai',
+  tack: 'balnai',
+  barding: 'zirgu-sarvai',
+  all_gear: 'visa-iranga',
+  rules: 'taisykles',
+  patarejas: 'patarejas',
+};
+
+const STABLE_SLUG_TO_MENU: Record<string, StableMenuState> = {
+  zirgai: 'horses',
+  horses: 'horses',
+  balnai: 'tack',
+  pakinktai: 'tack',
+  tack: 'tack',
+  'zirgu-sarvai': 'barding',
+  sarvai: 'barding',
+  barding: 'barding',
+  'visa-iranga': 'all_gear',
+  visos: 'all_gear',
+  all_gear: 'all_gear',
+  'all-gear': 'all_gear',
+  taisykles: 'rules',
+  rules: 'rules',
+  patarejas: 'patarejas',
+};
 
 interface StableViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 export const StableView: React.FC<StableViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [menu, setMenu] = useState<StableMenuState>('root');
-  const [horseMode, setHorseMode] = useState<HorseTransactionMode>('buy');
-  const [selectedHorse, setSelectedHorse] = useState<StableHorse | null>(null);
-  const [selectedItem, setSelectedItem] = useState<SaddlerItem | null>(null);
-  const [selectedRule, setSelectedRule] = useState<RidingRuleTopic>(RIDING_RULE_TOPICS[0]);
-
+  const [lastListMenu, setLastListMenu] = useState<StableMenuState>('root');
   const [hoveredOption, setHoveredOption] = useState<string | null>('horses');
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+    const third = subPath[2];
+
+    if (!first) {
+      return {
+        dialogOpen: false,
+        menu: 'root' as StableMenuState,
+        horseMode: 'buy' as HorseTransactionMode,
+        selectedHorse: null as StableHorse | null,
+        selectedItem: null as SaddlerItem | null,
+        selectedRule: RIDING_RULE_TOPICS[0],
+      };
+    }
+
+    if (first === 'balninkas' || first === 'rimgaudas') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (!secNorm) {
+        return {
+          dialogOpen: true,
+          menu: 'root' as StableMenuState,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: null,
+          selectedItem: null,
+          selectedRule: RIDING_RULE_TOPICS[0],
+        };
+      }
+      const matchedMenu = STABLE_SLUG_TO_MENU[secNorm];
+      if (matchedMenu === 'horses') {
+        const thirdNorm = third ? normalizeSegment(third) : '';
+        if (thirdNorm === 'nuoma' || thirdNorm === 'rent') {
+          return {
+            dialogOpen: true,
+            menu: 'horses' as StableMenuState,
+            horseMode: 'rent' as HorseTransactionMode,
+            selectedHorse: null,
+            selectedItem: null,
+            selectedRule: RIDING_RULE_TOPICS[0],
+          };
+        }
+        const horseInList = findBySlugOrId(STABLE_HORSES, third);
+        return {
+          dialogOpen: true,
+          menu: 'horses' as StableMenuState,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: horseInList,
+          selectedItem: null,
+          selectedRule: RIDING_RULE_TOPICS[0],
+        };
+      }
+      if (matchedMenu === 'rules') {
+        const rule = findBySlugOrId(RIDING_RULE_TOPICS, third) ?? RIDING_RULE_TOPICS[0];
+        return {
+          dialogOpen: true,
+          menu: 'rules' as StableMenuState,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: null,
+          selectedItem: null,
+          selectedRule: rule,
+        };
+      }
+      if (matchedMenu) {
+        return {
+          dialogOpen: true,
+          menu: matchedMenu,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: null,
+          selectedItem: null,
+          selectedRule: RIDING_RULE_TOPICS[0],
+        };
+      }
+      const horseInNpc = findBySlugOrId(STABLE_HORSES, second);
+      if (horseInNpc) {
+        return {
+          dialogOpen: true,
+          menu: 'horses' as StableMenuState,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: horseInNpc,
+          selectedItem: null,
+          selectedRule: RIDING_RULE_TOPICS[0],
+        };
+      }
+      const itemInNpc = findBySlugOrId(SADDLER_ITEMS, second);
+      if (itemInNpc) {
+        return {
+          dialogOpen: true,
+          menu: (itemInNpc.category === 'barding' ? 'barding' : 'tack') as StableMenuState,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: null,
+          selectedItem: itemInNpc,
+          selectedRule: RIDING_RULE_TOPICS[0],
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: 'root' as StableMenuState,
+        horseMode: 'buy' as HorseTransactionMode,
+        selectedHorse: null,
+        selectedItem: null,
+        selectedRule: RIDING_RULE_TOPICS[0],
+      };
+    }
+
+    // Direct menu shorthand (#arklides/zirgai, #arklides/taisykles/...)
+    const directMenu = STABLE_SLUG_TO_MENU[first];
+    if (directMenu) {
+      if (directMenu === 'horses') {
+        const secNorm = second ? normalizeSegment(second) : '';
+        return {
+          dialogOpen: true,
+          menu: 'horses' as StableMenuState,
+          horseMode: (secNorm === 'nuoma' || secNorm === 'rent'
+            ? 'rent'
+            : 'buy') as HorseTransactionMode,
+          selectedHorse: findBySlugOrId(STABLE_HORSES, second),
+          selectedItem: null,
+          selectedRule: RIDING_RULE_TOPICS[0],
+        };
+      }
+      if (directMenu === 'rules') {
+        return {
+          dialogOpen: true,
+          menu: 'rules' as StableMenuState,
+          horseMode: 'buy' as HorseTransactionMode,
+          selectedHorse: null,
+          selectedItem: null,
+          selectedRule: findBySlugOrId(RIDING_RULE_TOPICS, second) ?? RIDING_RULE_TOPICS[0],
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: directMenu,
+        horseMode: 'buy' as HorseTransactionMode,
+        selectedHorse: null,
+        selectedItem: null,
+        selectedRule: RIDING_RULE_TOPICS[0],
+      };
+    }
+
+    // Direct horse (#arklides/<horseSlug>)
+    const targetSeg = first === 'preke' || first === 'zirgas' ? second : subPath[0];
+    const matchedHorse = findBySlugOrId(STABLE_HORSES, targetSeg);
+    if (matchedHorse) {
+      return {
+        dialogOpen: true,
+        menu: 'horses' as StableMenuState,
+        horseMode: 'buy' as HorseTransactionMode,
+        selectedHorse: matchedHorse,
+        selectedItem: null,
+        selectedRule: RIDING_RULE_TOPICS[0],
+      };
+    }
+
+    // Direct tack/barding item (#arklides/<itemSlug>)
+    const matchedItem = findBySlugOrId(SADDLER_ITEMS, targetSeg);
+    if (matchedItem) {
+      return {
+        dialogOpen: true,
+        menu:
+          lastListMenu === 'all_gear' || lastListMenu === 'patarejas'
+            ? lastListMenu
+            : ((matchedItem.category === 'barding'
+                ? 'barding'
+                : 'tack') as StableMenuState),
+        horseMode: 'buy' as HorseTransactionMode,
+        selectedHorse: null,
+        selectedItem: matchedItem,
+        selectedRule: RIDING_RULE_TOPICS[0],
+      };
+    }
+
+    return {
+      dialogOpen: false,
+      menu: 'root' as StableMenuState,
+      horseMode: 'buy' as HorseTransactionMode,
+      selectedHorse: null,
+      selectedItem: null,
+      selectedRule: RIDING_RULE_TOPICS[0],
+    };
+  }, [subPath, lastListMenu]);
+
+  const {
+    dialogOpen,
+    menu,
+    horseMode,
+    selectedHorse,
+    selectedItem,
+    selectedRule,
+  } = routeState;
 
   const tackItems = useMemo(
     () => SADDLER_ITEMS.filter((item) => item.category === 'tack'),
@@ -46,37 +279,90 @@ export const StableView: React.FC<StableViewProps> = ({
     []
   );
 
+  const horsesById = useMemo(
+    () => new Map(STABLE_HORSES.map((horse) => [horse.id, horse])),
+    []
+  );
+
+  const saddlerItemsById = useMemo(
+    () => new Map(SADDLER_ITEMS.map((item) => [item.id, item])),
+    []
+  );
+
   const sceneHotspotItems = useMemo(
     () => SADDLER_ITEMS.filter((item) => Boolean(item.sceneHotspot)),
     []
   );
 
+  const setMenu = (nextMenu: StableMenuState) => {
+    setLastListMenu(nextMenu);
+    if (nextMenu === 'root') {
+      onNavigateSubPath?.(['balninkas']);
+    } else if (nextMenu === 'rules') {
+      onNavigateSubPath?.(['balninkas', 'taisykles', getItemSlug(selectedRule)]);
+    } else {
+      onNavigateSubPath?.(['balninkas', STABLE_MENU_TO_SLUG[nextMenu]]);
+    }
+  };
+
+  const setHorseMode = (mode: HorseTransactionMode) => {
+    setLastListMenu('horses');
+    onNavigateSubPath?.(
+      mode === 'rent' ? ['balninkas', 'zirgai', 'nuoma'] : ['balninkas', 'zirgai']
+    );
+  };
+
+  const setSelectedHorse = (horse: StableHorse | null) => {
+    if (!horse) {
+      setMenu('horses');
+      return;
+    }
+    setLastListMenu('horses');
+    onNavigateSubPath?.([getItemSlug(horse)]);
+  };
+
+  const setSelectedItem = (item: SaddlerItem | null) => {
+    if (!item) {
+      const backMenu: StableMenuState =
+        menu === 'all_gear' || menu === 'patarejas'
+          ? menu
+          : selectedItem?.category === 'barding'
+          ? 'barding'
+          : 'tack';
+      setMenu(backMenu);
+      return;
+    }
+    if (menu === 'all_gear' || menu === 'patarejas') {
+      setLastListMenu(menu);
+    } else {
+      setLastListMenu(item.category === 'barding' ? 'barding' : 'tack');
+    }
+    onNavigateSubPath?.([getItemSlug(item)]);
+  };
+
+  const setSelectedRule = (rule: RidingRuleTopic) => {
+    setLastListMenu('rules');
+    onNavigateSubPath?.(['balninkas', 'taisykles', getItemSlug(rule)]);
+  };
+
   const openSaddlerMenu = (initialMenu: StableMenuState = 'root') => {
-    setSelectedHorse(null);
-    setSelectedItem(null);
-    setMenu(initialMenu);
     setHoveredOption(initialMenu === 'root' ? 'horses' : null);
-    setDialogOpen(true);
+    setMenu(initialMenu);
   };
 
   const handleHorseHotspotClick = (horse: StableHorse) => {
-    setSelectedItem(null);
-    setMenu('horses');
-    setSelectedHorse(horse);
-    setDialogOpen(true);
+    setLastListMenu('horses');
+    onNavigateSubPath?.([getItemSlug(horse)]);
   };
 
   const handleSceneItemClick = (item: SaddlerItem) => {
-    setSelectedHorse(null);
-    setMenu(item.category === 'barding' ? 'barding' : 'tack');
-    setSelectedItem(item);
-    setDialogOpen(true);
+    setLastListMenu(item.category === 'barding' ? 'barding' : 'tack');
+    onNavigateSubPath?.([getItemSlug(item)]);
   };
 
   const closeDialog = () => {
-    setDialogOpen(false);
-    setSelectedHorse(null);
-    setSelectedItem(null);
+    setLastListMenu('root');
+    onNavigateSubPath?.([]);
   };
 
   const currentGearList =
@@ -101,8 +387,14 @@ export const StableView: React.FC<StableViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. SADDLER (BALNINKAS) NPC HOTSPOT */}
-          <div
-            onClick={() => openSaddlerMenu('root')}
+          <a
+            href={buildHash('stable', ['balninkas'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openSaddlerMenu('root');
+            }}
             onMouseEnter={() =>
               setHoveredLabel(
                 `${STABLE_SADDLER.name} — Žirgai, balnai, šarvai ir D&D jojimo taisyklės`
@@ -115,13 +407,8 @@ export const StableView: React.FC<StableViewProps> = ({
               width: `${STABLE_SADDLER.hotspot.width}%`,
               height: `${STABLE_SADDLER.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={STABLE_SADDLER.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openSaddlerMenu('root');
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/85 hover:shadow-[0_0_32px_rgba(251,191,36,0.5)] flex flex-col items-center justify-center gap-1.5 group"
+            className="no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/85 hover:shadow-[0_0_32px_rgba(251,191,36,0.5)] flex flex-col items-center justify-center gap-1.5 group"
           >
             {showHotspotHints && (
               <>
@@ -131,15 +418,21 @@ export const StableView: React.FC<StableViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 2. THREE HORSES IN THEIR STALLS */}
           {STABLE_HORSES.map((horse) => {
             const labelAbove = horse.id === 'horse-warhorse';
             return (
-              <div
+              <a
                 key={horse.id}
-                onClick={() => handleHorseHotspotClick(horse)}
+                href={buildHash('stable', [getItemSlug(horse)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleHorseHotspotClick(horse);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(
                     `${horse.name} (${horse.dndTerm}) — Pirkti: ${horse.buyPrice} • Nuoma: ${horse.rentPricePerDay}`
@@ -152,13 +445,8 @@ export const StableView: React.FC<StableViewProps> = ({
                   width: `${horse.hotspot.width}%`,
                   height: `${horse.hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={horse.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleHorseHotspotClick(horse);
-                }}
-                className={`absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-emerald-400/12 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_26px_rgba(251,191,36,0.45)] flex ${
+                className={`no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-emerald-400/12 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_26px_rgba(251,191,36,0.45)] flex ${
                   labelAbove ? 'flex-col-reverse' : 'flex-col'
                 } items-center justify-center gap-1.5 group`}
               >
@@ -170,7 +458,7 @@ export const StableView: React.FC<StableViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
 
@@ -178,9 +466,15 @@ export const StableView: React.FC<StableViewProps> = ({
           {sceneHotspotItems.map((item) => {
             const hotspot = item.sceneHotspot!;
             return (
-              <div
+              <a
                 key={item.id}
-                onClick={() => handleSceneItemClick(item)}
+                href={buildHash('stable', [getItemSlug(item)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleSceneItemClick(item);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(`${hotspot.label}: ${item.name} (${item.price})`)
                 }
@@ -191,13 +485,8 @@ export const StableView: React.FC<StableViewProps> = ({
                   width: `${hotspot.width}%`,
                   height: `${hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={item.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleSceneItemClick(item);
-                }}
-                className="absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.55)] flex flex-col items-center justify-center gap-1 group"
+                className="no-underline absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.55)] flex flex-col items-center justify-center gap-1 group"
               >
                 {showHotspotHints && (
                   <>
@@ -207,7 +496,7 @@ export const StableView: React.FC<StableViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
         </>
@@ -303,7 +592,10 @@ export const StableView: React.FC<StableViewProps> = ({
         >
           {/* ======================== ROOT MENU ======================== */}
           {menu === 'root' && !selectedHorse && !selectedItem && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center">
+              <p className="md:hidden text-amber-100/90 italic text-xs sm:text-sm leading-snug pb-2 border-b border-amber-700/35">
+                „{STABLE_SADDLER.greeting}“
+              </p>
               <div className="md:col-span-6 space-y-1.5 pl-1 md:pl-3">
                 <ShieldOption
                   label="Žirgai (Pirkti arba išsinuomoti — 3 žirgai)"
@@ -333,6 +625,13 @@ export const StableView: React.FC<StableViewProps> = ({
                   onClick={() => setMenu('rules')}
                 />
                 <ShieldOption
+                  label="✦ Patarimas pagal tavo lygį ir klasę"
+                  rightBadge="1–20 l."
+                  active={hoveredOption === 'patarejas'}
+                  onMouseEnter={() => setHoveredOption('patarejas')}
+                  onClick={() => setMenu('patarejas')}
+                />
+                <ShieldOption
                   label="Nieko nereikia (Uždaryti)"
                   active={hoveredOption === 'close'}
                   onMouseEnter={() => setHoveredOption('close')}
@@ -341,7 +640,7 @@ export const StableView: React.FC<StableViewProps> = ({
                 />
               </div>
 
-              <div className="md:col-span-6 border-t md:border-t-0 md:border-l border-amber-700/35 pt-4 md:pt-0 md:pl-6 space-y-3.5">
+              <div className="hidden md:block md:col-span-6 md:border-l border-amber-700/35 md:pl-6 space-y-3.5">
                 <p className="text-amber-100/95 italic text-base md:text-lg leading-relaxed">
                   „{STABLE_SADDLER.greeting}“
                 </p>
@@ -643,30 +942,21 @@ export const StableView: React.FC<StableViewProps> = ({
                 <div className="flex flex-wrap gap-3">
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedHorse(null);
-                      setMenu('tack');
-                    }}
+                    onClick={() => setMenu('tack')}
                     className="text-amber-300 hover:text-[#fef08a] font-display uppercase tracking-wider font-bold"
                   >
                     [Rinktis balną]
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedHorse(null);
-                      setMenu('barding');
-                    }}
+                    onClick={() => setMenu('barding')}
                     className="text-amber-300 hover:text-[#fef08a] font-display uppercase tracking-wider font-bold"
                   >
                     [Rinktis žirgo šarvus]
                   </button>
                   <button
                     type="button"
-                    onClick={() => {
-                      setSelectedHorse(null);
-                      setMenu('rules');
-                    }}
+                    onClick={() => setMenu('rules')}
                     className="text-sky-300 hover:text-sky-100 font-display uppercase tracking-wider font-bold"
                   >
                     [Jojimo taisyklės]
@@ -924,6 +1214,37 @@ export const StableView: React.FC<StableViewProps> = ({
                 </div>
               </div>
             </div>
+          )}
+          {/* ======================== LEVEL & CLASS ADVISOR ======================== */}
+          {menu === 'patarejas' && !selectedHorse && !selectedItem && (
+            <NpcAdvisorPanel
+              idPrefix="stable-advisor"
+              headerTitle="Balninko Rimgaudo patarimas pagal tavo lygį ir klasę"
+              onBack={() => setMenu('root')}
+              classContextMode="general"
+              getAdvice={getStableAdvice}
+              itemsHeading="Rekomenduojami žirgai ir balnininko prekės (paspausk norėdamas peržiūrėti):"
+              resolveItem={(entry) => {
+                if (entry.kind === 'horse') {
+                  const horse = horsesById.get(entry.itemId);
+                  if (!horse) return null;
+                  return {
+                    entry,
+                    name: horse.name,
+                    price: `${horse.buyPrice} · Nuoma ${horse.rentPricePerDay}`,
+                    onSelect: () => setSelectedHorse(horse),
+                  };
+                }
+                const item = saddlerItemsById.get(entry.itemId);
+                if (!item) return null;
+                return {
+                  entry,
+                  name: item.name,
+                  price: item.price,
+                  onSelect: () => setSelectedItem(item),
+                };
+              }}
+            />
           )}
         </ShieldDialogFrame>
       )}

@@ -10,6 +10,8 @@ const BALTIC_GODS_URL = 'https://baltic-gods.lt/';
 
 export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
   const [loadPhase, setLoadPhase] = useState<'loading' | 'revealing' | 'ready'>('loading');
+  const [timedOut, setTimedOut] = useState(false);
+  const loadedRef = useRef(false);
   const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -19,8 +21,18 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
+
+    // Safety fallback so an offline/blocked external embed never locks the screen
+    const fallbackTimer = window.setTimeout(() => {
+      if (!loadedRef.current) {
+        setTimedOut(true);
+        setLoadPhase('ready');
+      }
+    }, 10000);
+
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      window.clearTimeout(fallbackTimer);
       if (timerRef.current !== null) {
         window.clearTimeout(timerRef.current);
       }
@@ -28,6 +40,8 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
   }, [onExit]);
 
   const handleIframeLoad = () => {
+    loadedRef.current = true;
+    setTimedOut(false);
     setLoadPhase('revealing');
     timerRef.current = window.setTimeout(() => {
       setLoadPhase('ready');
@@ -93,6 +107,24 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
             allow="fullscreen"
           />
         </div>
+
+        {timedOut && (
+          <div className="absolute inset-x-4 bottom-4 sm:left-auto sm:right-6 sm:bottom-6 z-20 max-w-md p-4 rounded-xl bg-stone-950/92 border border-amber-600/60 backdrop-blur-md shadow-2xl space-y-2.5">
+            <p className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+              Išorinis puslapis <strong className="text-amber-300">baltic-gods.lt</strong> ilgai
+              kraunasi arba neleidžia įterpimo šiame lange.
+            </p>
+            <a
+              href={BALTIC_GODS_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 border border-amber-400/70 text-[#fef08a] text-xs sm:text-sm font-display font-bold transition-colors"
+            >
+              <span>Atidaryti baltic-gods.lt naujame lange</span>
+              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+            </a>
+          </div>
+        )}
 
         {loadPhase !== 'ready' && (
           <MagicLoadingScreen

@@ -19,27 +19,167 @@ import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import { getTailorAdvice } from '../data/tailorAdvisorData';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
-type TailorMenuState = 'root' | TailorCategoryId | 'all' | 'patarimas';
+type TailorMenuState = 'root' | TailorCategoryId | 'all' | 'patarejas' | 'patarimas';
+
+const TAILOR_MENU_TO_SLUG: Record<Exclude<TailorMenuState, 'root'>, string> = {
+  armor: 'sarvai',
+  weapons: 'ginklai',
+  gear: 'iranga',
+  clothing: 'drabuziai',
+  tools: 'irankiai',
+  all: 'visos',
+  patarejas: 'patarejas',
+  patarimas: 'patarimas',
+};
+
+const TAILOR_SLUG_TO_MENU: Record<string, TailorMenuState> = {
+  sarvai: 'armor',
+  armor: 'armor',
+  ginklai: 'weapons',
+  weapons: 'weapons',
+  iranga: 'gear',
+  gear: 'gear',
+  drabuziai: 'clothing',
+  apranga: 'clothing',
+  clothing: 'clothing',
+  irankiai: 'tools',
+  tools: 'tools',
+  visos: 'all',
+  all: 'all',
+  patarejas: 'patarejas',
+  patarimas: 'patarimas',
+};
 
 interface TailorViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 export const TailorView: React.FC<TailorViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [menu, setMenu] = useState<TailorMenuState>('root');
-  const [selectedItem, setSelectedItem] = useState<TailorItem | null>(null);
-  const [randomTipItem, setRandomTipItem] = useState<TailorItem | null>(null);
+  const [lastListMenu, setLastListMenu] = useState<TailorMenuState>('root');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [hoveredOption, setHoveredOption] = useState<string | null>('armor');
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
+
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+    const third = subPath[2];
+
+    if (!first) {
+      return {
+        dialogOpen: false,
+        menu: 'root' as TailorMenuState,
+        selectedItem: null as TailorItem | null,
+        randomTipItem: null as TailorItem | null,
+      };
+    }
+
+    if (first === 'meistras' || first === 'rimantas' || first === 'siuvejas') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (!secNorm) {
+        return {
+          dialogOpen: true,
+          menu: 'root' as TailorMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+        };
+      }
+      const matchedMenu = TAILOR_SLUG_TO_MENU[secNorm];
+      if (matchedMenu === 'patarimas') {
+        return {
+          dialogOpen: true,
+          menu: 'patarimas' as TailorMenuState,
+          selectedItem: null,
+          randomTipItem: findBySlugOrId(TAILOR_ITEMS, third) ?? TAILOR_ITEMS[0] ?? null,
+        };
+      }
+      if (matchedMenu) {
+        return {
+          dialogOpen: true,
+          menu: matchedMenu,
+          selectedItem: null,
+          randomTipItem: null,
+        };
+      }
+      const itemInNpc = findBySlugOrId(TAILOR_ITEMS, second);
+      if (itemInNpc) {
+        return {
+          dialogOpen: true,
+          menu: itemInNpc.category as TailorMenuState,
+          selectedItem: itemInNpc,
+          randomTipItem: null,
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: 'root' as TailorMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+      };
+    }
+
+    const directMenu = TAILOR_SLUG_TO_MENU[first];
+    if (directMenu) {
+      if (directMenu === 'patarimas') {
+        return {
+          dialogOpen: true,
+          menu: 'patarimas' as TailorMenuState,
+          selectedItem: null,
+          randomTipItem: findBySlugOrId(TAILOR_ITEMS, second) ?? TAILOR_ITEMS[0] ?? null,
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: directMenu,
+        selectedItem: null,
+        randomTipItem: null,
+      };
+    }
+
+    const itemSeg = first === 'preke' ? second : subPath[0];
+    const matchedItem = findBySlugOrId(TAILOR_ITEMS, itemSeg);
+    if (matchedItem) {
+      return {
+        dialogOpen: true,
+        menu:
+          lastListMenu === 'all' || lastListMenu === 'patarejas'
+            ? lastListMenu
+            : (matchedItem.category as TailorMenuState),
+        selectedItem: matchedItem,
+        randomTipItem: null,
+      };
+    }
+
+    return {
+      dialogOpen: false,
+      menu: 'root' as TailorMenuState,
+      selectedItem: null,
+      randomTipItem: null,
+    };
+  }, [subPath, lastListMenu]);
+
+  const { dialogOpen, menu, selectedItem, randomTipItem } = routeState;
 
   const itemsByCategory = useMemo(() => {
     const grouped: Record<TailorCategoryId, TailorItem[]> = {
@@ -60,13 +200,18 @@ export const TailorView: React.FC<TailorViewProps> = ({
     []
   );
 
+  const itemsById = useMemo(
+    () => new Map(TAILOR_ITEMS.map((item) => [item.id, item])),
+    []
+  );
+
   const sceneHotspotItems = useMemo(
     () => TAILOR_ITEMS.filter((item) => Boolean(item.sceneHotspot)),
     []
   );
 
   const activeCategory =
-    menu !== 'root' && menu !== 'all' && menu !== 'patarimas'
+    menu !== 'root' && menu !== 'all' && menu !== 'patarejas' && menu !== 'patarimas'
       ? categoryById.get(menu) ?? null
       : null;
 
@@ -89,12 +234,38 @@ export const TailorView: React.FC<TailorViewProps> = ({
     );
   }, [menu, activeCategory, itemsByCategory, searchQuery]);
 
+  const setMenu = (nextMenu: TailorMenuState) => {
+    setLastListMenu(nextMenu);
+    if (nextMenu === 'root') {
+      onNavigateSubPath?.(['meistras']);
+    } else if (nextMenu === 'patarimas') {
+      pickRandomTip();
+    } else {
+      onNavigateSubPath?.(['meistras', TAILOR_MENU_TO_SLUG[nextMenu]]);
+    }
+  };
+
+  const setSelectedItem = (item: TailorItem | null) => {
+    if (!item) {
+      const backMenu: TailorMenuState =
+        menu === 'root' || menu === 'patarimas'
+          ? selectedItem?.category ?? 'armor'
+          : menu;
+      setMenu(backMenu);
+      return;
+    }
+    if (menu === 'all' || menu === 'patarejas') {
+      setLastListMenu(menu);
+    } else {
+      setLastListMenu(item.category);
+    }
+    onNavigateSubPath?.([getItemSlug(item)]);
+  };
+
   const openMerchantMenu = (initialMenu: TailorMenuState = 'root') => {
-    setSelectedItem(null);
     setSearchQuery('');
-    setMenu(initialMenu);
     setHoveredOption(initialMenu === 'root' ? 'armor' : null);
-    setDialogOpen(true);
+    setMenu(initialMenu);
   };
 
   const pickRandomTip = () => {
@@ -105,23 +276,20 @@ export const TailorView: React.FC<TailorViewProps> = ({
       const filtered = pool.filter((item) => item.id !== randomTipItem.id);
       next = filtered[Math.floor(Math.random() * filtered.length)];
     }
-    setRandomTipItem(next);
-    setSelectedItem(null);
-    setMenu('patarimas');
-    setDialogOpen(true);
+    setLastListMenu('patarimas');
+    onNavigateSubPath?.(['meistras', 'patarimas', getItemSlug(next)]);
   };
 
   const handleDirectItemClick = (item: TailorItem) => {
     setSearchQuery('');
-    setMenu(item.category);
-    setSelectedItem(item);
-    setDialogOpen(true);
+    setLastListMenu(item.category);
+    onNavigateSubPath?.([getItemSlug(item)]);
   };
 
   const closeDialog = () => {
-    setDialogOpen(false);
-    setSelectedItem(null);
+    setLastListMenu('root');
     setSearchQuery('');
+    onNavigateSubPath?.([]);
   };
 
   const anyDialogOpen = Boolean(isGlobalMenuOpen || dialogOpen);
@@ -139,8 +307,14 @@ export const TailorView: React.FC<TailorViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. MASTER LEATHERWORKER / TAILOR NPC HOTSPOT */}
-          <div
-            onClick={() => openMerchantMenu('root')}
+          <a
+            href={buildHash('tailor', ['meistras'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openMerchantMenu('root');
+            }}
             onMouseEnter={() =>
               setHoveredLabel(
                 `${TAILOR_MERCHANT.name} — Visos ${TAILOR_ITEMS.length} prekės, šarvai, drabužiai ir įrankiai`
@@ -153,13 +327,8 @@ export const TailorView: React.FC<TailorViewProps> = ({
               width: `${TAILOR_MERCHANT.hotspot.width}%`,
               height: `${TAILOR_MERCHANT.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={TAILOR_MERCHANT.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openMerchantMenu('root');
-            }}
-            className="absolute z-20 hover:z-30 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/90 hover:shadow-[0_0_32px_rgba(251,191,36,0.55)] flex flex-col items-center justify-end pb-1.5 gap-1 group"
+            className="no-underline absolute z-20 hover:z-30 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/90 hover:shadow-[0_0_32px_rgba(251,191,36,0.55)] flex flex-col items-center justify-end pb-1.5 gap-1 group"
           >
             {showHotspotHints && (
               <>
@@ -169,7 +338,7 @@ export const TailorView: React.FC<TailorViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 2. DIRECT CLICKABLE WARES IN THE WORKSHOP */}
           {sceneHotspotItems.map((item) => {
@@ -182,9 +351,15 @@ export const TailorView: React.FC<TailorViewProps> = ({
                 : 'justify-center';
 
             return (
-              <div
+              <a
                 key={item.id}
-                onClick={() => handleDirectItemClick(item)}
+                href={buildHash('tailor', [getItemSlug(item)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleDirectItemClick(item);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(
                     `${item.name} (${item.dndTerm}) — ${item.price} · ${item.statsSummary}`
@@ -197,13 +372,8 @@ export const TailorView: React.FC<TailorViewProps> = ({
                   width: `${hotspot.width}%`,
                   height: `${hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={item.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleDirectItemClick(item);
-                }}
-                className={`absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_22px_rgba(251,191,36,0.55)] flex ${
+                className={`no-underline absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_22px_rgba(251,191,36,0.55)] flex ${
                   hotspot.labelAbove ? 'flex-col-reverse' : 'flex-col'
                 } items-center ${justifyClass} gap-0.5 group`}
               >
@@ -215,7 +385,7 @@ export const TailorView: React.FC<TailorViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
         </>
@@ -292,11 +462,11 @@ export const TailorView: React.FC<TailorViewProps> = ({
           </button>
           <button
             type="button"
-            onClick={pickRandomTip}
+            onClick={() => openMerchantMenu('patarejas')}
             className="inline-flex items-center justify-center gap-1 px-2 py-2 rounded-xl bg-sky-950/75 active:bg-sky-800/80 border border-sky-400/50 text-sky-100 font-display text-[11px] font-bold whitespace-nowrap"
           >
             <Sparkles className="w-3.5 h-3.5 text-sky-300 shrink-0" />
-            <span>Patarimas</span>
+            <span>Patarėjas</span>
           </button>
         </nav>
       )}
@@ -312,7 +482,10 @@ export const TailorView: React.FC<TailorViewProps> = ({
         >
           {/* ======================== ROOT MENU ======================== */}
           {menu === 'root' && !selectedItem && (
-            <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-4 md:gap-6 items-center">
+              <p className="md:hidden text-amber-100/90 italic text-xs sm:text-sm leading-snug pb-2 border-b border-amber-700/35">
+                „{TAILOR_MERCHANT.greeting}“
+              </p>
               <div className="md:col-span-7 space-y-1 pl-1 md:pl-2">
                 {TAILOR_CATEGORIES.map((cat) => (
                   <ShieldOption
@@ -343,6 +516,17 @@ export const TailorView: React.FC<TailorViewProps> = ({
                   />
                   <ShieldOption
                     size="md"
+                    label="✦ Patarimas pagal tavo lygį ir klasę"
+                    rightBadge="1–20 l."
+                    active={hoveredOption === 'patarejas'}
+                    onMouseEnter={() => setHoveredOption('patarejas')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setMenu('patarejas');
+                    }}
+                  />
+                  <ShieldOption
+                    size="md"
                     label="Atsitiktinis meistro patarimas"
                     active={hoveredOption === 'patarimas'}
                     onMouseEnter={() => setHoveredOption('patarimas')}
@@ -359,7 +543,7 @@ export const TailorView: React.FC<TailorViewProps> = ({
                 </div>
               </div>
 
-              <div className="md:col-span-5 border-t md:border-t-0 md:border-l border-amber-700/35 pt-4 md:pt-0 md:pl-6 space-y-3.5">
+              <div className="hidden md:block md:col-span-5 md:border-l border-amber-700/35 md:pl-6 space-y-3.5">
                 <p className="text-amber-100/95 italic text-base md:text-lg leading-relaxed">
                   „{TAILOR_MERCHANT.greeting}“
                 </p>
@@ -379,68 +563,54 @@ export const TailorView: React.FC<TailorViewProps> = ({
           {/* ======================== CATEGORY OR ALL ITEMS VIEW ======================== */}
           {(activeCategory || menu === 'all') && !selectedItem && (
             <div className="space-y-3.5">
-              {/* Top Category Switcher & Back Link */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700/80 pb-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {TAILOR_CATEGORIES.map((cat) => (
+              {/* Sticky Category Switcher, Search & Back Link */}
+              <div className="sticky -top-7 sm:-top-8 z-20 -mx-4 sm:-mx-10 px-4 sm:px-10 pt-2.5 pb-2.5 bg-[#0e0b09]/95 backdrop-blur-md border-b border-stone-700/80 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+                    {TAILOR_CATEGORIES.map((cat) => (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setMenu(cat.id);
+                          setSearchQuery('');
+                        }}
+                        className={`px-2.5 py-1 rounded font-display text-[11px] sm:text-xs uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors ${
+                          menu === cat.id
+                            ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                            : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
+                        }`}
+                      >
+                        {cat.numberLabel}. {cat.shortTitle} ({itemsByCategory[cat.id].length})
+                      </button>
+                    ))}
                     <button
-                      key={cat.id}
                       type="button"
-                      onClick={() => {
-                        setMenu(cat.id);
-                        setSearchQuery('');
-                      }}
-                      className={`px-2.5 py-1 rounded font-display text-[11px] sm:text-xs uppercase tracking-wider font-bold transition-colors ${
-                        menu === cat.id
+                      onClick={() => setMenu('all')}
+                      className={`px-2.5 py-1 rounded font-display text-[11px] sm:text-xs uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors ${
+                        menu === 'all'
                           ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
                           : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
                       }`}
                     >
-                      {cat.numberLabel}. {cat.shortTitle} ({itemsByCategory[cat.id].length})
+                      Visos ({TAILOR_ITEMS.length})
                     </button>
-                  ))}
+                  </div>
+
                   <button
                     type="button"
-                    onClick={() => setMenu('all')}
-                    className={`px-2.5 py-1 rounded font-display text-[11px] sm:text-xs uppercase tracking-wider font-bold transition-colors ${
-                      menu === 'all'
-                        ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
-                        : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
-                    }`}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setMenu('root');
+                    }}
+                    className="text-sm text-[#fef08a] hover:underline font-serif italic shrink-0"
                   >
-                    Visos ({TAILOR_ITEMS.length})
+                    ‹ Atgal į pagrindinį meniu
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setMenu('root');
-                  }}
-                  className="text-sm text-[#fef08a] hover:underline font-serif italic shrink-0"
-                >
-                  ‹ Atgal į pagrindinį meniu
-                </button>
-              </div>
-
-              {/* Category Intro + Search Input */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                {activeCategory ? (
-                  <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
-                    <strong className="not-italic font-display text-amber-300 mr-1.5">
-                      {activeCategory.numberLabel}. {activeCategory.title}:
-                    </strong>
-                    {activeCategory.intro}
-                  </p>
-                ) : (
-                  <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
-                    Visas dirbtuvės prekių sąrašas ({filteredItems.length} iš {TAILOR_ITEMS.length}
-                    ). Paspauskite eilutę norėdami atverti prekės aprašymą ir D&amp;D 5e taisykles.
-                  </p>
-                )}
-
-                <div className="relative w-full sm:w-64 shrink-0">
+                {/* Search Input (stays sticky with category tabs) */}
+                <div className="relative w-full sm:max-w-xs sm:ml-auto">
                   <Search className="w-3.5 h-3.5 text-amber-400/80 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
@@ -448,7 +618,7 @@ export const TailorView: React.FC<TailorViewProps> = ({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Ieškoti (pvz., brigantina, kailiai, tools)..."
                     aria-label="Ieškoti prekės"
-                    className="w-full pl-8 pr-8 py-1.5 rounded bg-black/55 border border-stone-700 focus:border-amber-400 text-xs sm:text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
+                    className="w-full pl-8 pr-8 py-1.5 rounded bg-black/65 border border-stone-700 focus:border-amber-400 text-xs sm:text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -463,6 +633,21 @@ export const TailorView: React.FC<TailorViewProps> = ({
                 </div>
               </div>
 
+              {/* Category Intro */}
+              {activeCategory ? (
+                <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
+                  <strong className="not-italic font-display text-amber-300 mr-1.5">
+                    {activeCategory.numberLabel}. {activeCategory.title}:
+                  </strong>
+                  {activeCategory.intro}
+                </p>
+              ) : (
+                <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
+                  Visas dirbtuvės prekių sąrašas ({filteredItems.length} iš {TAILOR_ITEMS.length}
+                  ). Paspauskite eilutę norėdami atverti prekės aprašymą ir D&amp;D 5e taisykles.
+                </p>
+              )}
+
               {/* Item List or Full Table */}
               {filteredItems.length === 0 ? (
                 <div className="p-6 text-center rounded bg-black/40 border border-stone-800 text-stone-400 text-sm italic">
@@ -470,40 +655,70 @@ export const TailorView: React.FC<TailorViewProps> = ({
                   perjunkite į „Visos ({TAILOR_ITEMS.length})“.
                 </div>
               ) : menu === 'all' ? (
-                <div className="overflow-x-auto rounded border border-stone-700/80 bg-black/40">
-                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                    <thead>
-                      <tr className="border-b border-stone-700 bg-amber-950/40 text-amber-300 font-display uppercase text-[11px] tracking-wider">
-                        <th className="py-2 px-3">XV a. pavadinimas</th>
-                        <th className="py-2 px-3">D&amp;D 5e terminas</th>
-                        <th className="py-2 px-3 hidden lg:table-cell">AC / Savybės</th>
-                        <th className="py-2 px-3 whitespace-nowrap">Kaina</th>
-                        <th className="py-2 px-3 whitespace-nowrap hidden sm:table-cell">Svoris</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-800/80">
-                      {filteredItems.map((item) => (
-                        <tr
-                          key={item.id}
-                          onClick={() => setSelectedItem(item)}
-                          className="hover:bg-amber-900/25 cursor-pointer transition-colors"
-                        >
-                          <td className="py-2 px-3 font-bold text-[#fef08a]">{item.name}</td>
-                          <td className="py-2 px-3 text-stone-400 italic">{item.dndTerm}</td>
-                          <td className="py-2 px-3 text-stone-200 hidden lg:table-cell">
-                            {item.statsSummary}
-                          </td>
-                          <td className="py-2 px-3 text-amber-200 font-display font-bold whitespace-nowrap">
+                <>
+                  {/* Mobile Stacked Cards (zero horizontal clipping) */}
+                  <div className="md:hidden divide-y divide-stone-800/85 rounded border border-stone-700/80 bg-black/40">
+                    {filteredItems.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedItem(item)}
+                        className="w-full text-left p-3 hover:bg-amber-900/25 active:bg-amber-900/35 transition-colors space-y-1 cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold text-sm text-[#fef08a] leading-snug">
+                            {item.name}
+                          </span>
+                          <span className="text-xs text-amber-200 font-display font-bold text-right shrink-0">
                             {item.price}
-                          </td>
-                          <td className="py-2 px-3 text-stone-300 whitespace-nowrap hidden sm:table-cell">
-                            {item.weight}
-                          </td>
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs">
+                          <span className="text-stone-400 italic">{item.dndTerm}</span>
+                          <span className="text-stone-300">{item.statsSummary}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto rounded border border-stone-700/80 bg-black/40">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-stone-700 bg-amber-950/40 text-amber-300 font-display uppercase text-[11px] tracking-wider">
+                          <th className="py-2 px-3">XV a. pavadinimas</th>
+                          <th className="py-2 px-3">D&amp;D 5e terminas</th>
+                          <th className="py-2 px-3 hidden lg:table-cell">AC / Savybės</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Kaina</th>
+                          <th className="py-2 px-3 whitespace-nowrap hidden sm:table-cell">
+                            Svoris
+                          </th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-stone-800/80">
+                        {filteredItems.map((item) => (
+                          <tr
+                            key={item.id}
+                            onClick={() => setSelectedItem(item)}
+                            className="hover:bg-amber-900/25 cursor-pointer transition-colors"
+                          >
+                            <td className="py-2 px-3 font-bold text-[#fef08a]">{item.name}</td>
+                            <td className="py-2 px-3 text-stone-400 italic">{item.dndTerm}</td>
+                            <td className="py-2 px-3 text-stone-200 hidden lg:table-cell">
+                              {item.statsSummary}
+                            </td>
+                            <td className="py-2 px-3 text-amber-200 font-display font-bold whitespace-nowrap">
+                              {item.price}
+                            </td>
+                            <td className="py-2 px-3 text-stone-300 whitespace-nowrap hidden sm:table-cell">
+                              {item.weight}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <div className="grid grid-cols-1 gap-y-0.5">
                   {filteredItems.map((item) => (
@@ -520,6 +735,28 @@ export const TailorView: React.FC<TailorViewProps> = ({
                 </div>
               )}
             </div>
+          )}
+
+          {/* ======================== LEVEL & CLASS ADVISOR ======================== */}
+          {menu === 'patarejas' && !selectedItem && (
+            <NpcAdvisorPanel
+              idPrefix="tailor-advisor"
+              headerTitle="Meistro Rimanto patarimas pagal tavo lygį ir klasę"
+              onBack={() => setMenu('root')}
+              classContextMode="armor_weapon"
+              getAdvice={getTailorAdvice}
+              itemsHeading="Rekomenduojamos prekės Odadirbio dirbtuvėje (paspausk norėdamas peržiūrėti):"
+              resolveItem={(entry) => {
+                const item = itemsById.get(entry.itemId);
+                if (!item) return null;
+                return {
+                  entry,
+                  name: item.name,
+                  price: item.price,
+                  onSelect: () => setSelectedItem(item),
+                };
+              }}
+            />
           )}
 
           {/* ======================== RANDOM MASTER TIP ======================== */}
@@ -604,12 +841,7 @@ export const TailorView: React.FC<TailorViewProps> = ({
                   </span>
                   <button
                     type="button"
-                    onClick={() => {
-                      if (menu === 'root' || menu === 'patarimas') {
-                        setMenu(selectedItem.category);
-                      }
-                      setSelectedItem(null);
-                    }}
+                    onClick={() => setSelectedItem(null)}
                     className="text-sm text-[#fef08a] hover:underline font-serif italic"
                   >
                     ‹ Grįžti į sąrašą

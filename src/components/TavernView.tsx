@@ -7,28 +7,34 @@ import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import {
+  HeroDialogueMode,
   HeroDialogueWindow,
   KeeperDialogueWindow,
   KeeperMenuState,
 } from './DialoguePrototypes';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
 interface TavernViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 export const TavernView: React.FC<TavernViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
-  const [keeperDialogOpen, setKeeperDialogOpen] = useState(false);
-  const [keeperMenu, setKeeperMenu] = useState<KeeperMenuState>('root');
-  const [selectedItem, setSelectedItem] = useState<ShopItem | null>(null);
-  const [randomTipItem, setRandomTipItem] = useState<ShopItem | null>(null);
-
-  const [selectedHero, setSelectedHero] = useState<TavernHero | null>(null);
-  const [selectedHeroTopic, setSelectedHeroTopic] = useState<HeroTopic | null>(null);
-
+  const [lastKeeperMenu, setLastKeeperMenu] = useState<KeeperMenuState>('root');
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
@@ -47,11 +53,194 @@ export const TavernView: React.FC<TavernViewProps> = ({
     []
   );
 
+  // Derive dialog state cleanly from URL subPath
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+    const third = subPath[2];
+
+    if (!first) {
+      return {
+        keeperDialogOpen: false,
+        keeperMenu: 'root' as KeeperMenuState,
+        selectedItem: null as ShopItem | null,
+        randomTipItem: null as ShopItem | null,
+        selectedHero: null as TavernHero | null,
+        heroMode: 'patarejas' as HeroDialogueMode,
+        selectedHeroTopic: null as HeroTopic | null,
+      };
+    }
+
+    // 1. Tavernkeeper NPC (#smukle/smuklininkas/... or #smukle/butigeidis/...)
+    if (first === 'smuklininkas' || first === 'butigeidis') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (!secNorm) {
+        return {
+          keeperDialogOpen: true,
+          keeperMenu: 'root' as KeeperMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          selectedHero: null,
+          heroMode: 'patarejas' as HeroDialogueMode,
+          selectedHeroTopic: null,
+        };
+      }
+      if (secNorm === 'pirkti' || secNorm === 'paslaugos' || secNorm === 'patarejas') {
+        return {
+          keeperDialogOpen: true,
+          keeperMenu: secNorm as KeeperMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          selectedHero: null,
+          heroMode: 'patarejas' as HeroDialogueMode,
+          selectedHeroTopic: null,
+        };
+      }
+      if (secNorm === 'patarimas') {
+        const tipItem = findBySlugOrId(TAVERN_ITEMS, third) ?? TAVERN_ITEMS[0] ?? null;
+        return {
+          keeperDialogOpen: true,
+          keeperMenu: 'patarimas' as KeeperMenuState,
+          selectedItem: null,
+          randomTipItem: tipItem,
+          selectedHero: null,
+          heroMode: 'patarejas' as HeroDialogueMode,
+          selectedHeroTopic: null,
+        };
+      }
+      const itemInKeeper = findBySlugOrId(TAVERN_ITEMS, second);
+      if (itemInKeeper) {
+        return {
+          keeperDialogOpen: true,
+          keeperMenu: (itemInKeeper.category === 'lodging'
+            ? 'paslaugos'
+            : 'pirkti') as KeeperMenuState,
+          selectedItem: itemInKeeper,
+          randomTipItem: null,
+          selectedHero: null,
+          heroMode: 'patarejas' as HeroDialogueMode,
+          selectedHeroTopic: null,
+        };
+      }
+      return {
+        keeperDialogOpen: true,
+        keeperMenu: 'root' as KeeperMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+        selectedHero: null,
+        heroMode: 'patarejas' as HeroDialogueMode,
+        selectedHeroTopic: null,
+      };
+    }
+
+    // 2. Heroes at the table (#smukle/saulys/... or #smukle/herojai/saulys/...)
+    const heroCandidateSeg = first === 'herojai' || first === 'herojus' ? second : subPath[0];
+    const heroModeSeg = first === 'herojai' || first === 'herojus' ? third : second;
+    const heroTopicSeg = first === 'herojai' || first === 'herojus' ? subPath[3] : third;
+
+    const matchedHero =
+      findBySlugOrId(TAVERN_HEROES, heroCandidateSeg) ??
+      (first === 'herojai' || first === 'herojus' ? TAVERN_HEROES[0] : null);
+    if (matchedHero) {
+      const modeNorm = heroModeSeg ? normalizeSegment(heroModeSeg) : '';
+      if (modeNorm === 'temos') {
+        const topic =
+          findBySlugOrId(matchedHero.topics, heroTopicSeg) ??
+          matchedHero.topics[0] ??
+          null;
+        return {
+          keeperDialogOpen: false,
+          keeperMenu: 'root' as KeeperMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          selectedHero: matchedHero,
+          heroMode: 'temos' as HeroDialogueMode,
+          selectedHeroTopic: topic,
+        };
+      }
+      // Check if second segment directly matches a topic
+      const directTopic = findBySlugOrId(matchedHero.topics, heroModeSeg);
+      if (directTopic) {
+        return {
+          keeperDialogOpen: false,
+          keeperMenu: 'root' as KeeperMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+          selectedHero: matchedHero,
+          heroMode: 'temos' as HeroDialogueMode,
+          selectedHeroTopic: directTopic,
+        };
+      }
+      return {
+        keeperDialogOpen: false,
+        keeperMenu: 'root' as KeeperMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+        selectedHero: matchedHero,
+        heroMode: 'patarejas' as HeroDialogueMode,
+        selectedHeroTopic: matchedHero.topics[0] ?? null,
+      };
+    }
+
+    // 3. Direct tavern item (#smukle/<itemSlug> or #smukle/preke/<itemSlug>)
+    const itemSeg = first === 'preke' ? second : subPath[0];
+    const matchedItem = findBySlugOrId(TAVERN_ITEMS, itemSeg);
+    if (matchedItem) {
+      return {
+        keeperDialogOpen: true,
+        keeperMenu:
+          lastKeeperMenu === 'patarejas'
+            ? 'patarejas'
+            : ((matchedItem.category === 'lodging'
+                ? 'paslaugos'
+                : 'pirkti') as KeeperMenuState),
+        selectedItem: matchedItem,
+        randomTipItem: null,
+        selectedHero: null,
+        heroMode: 'patarejas' as HeroDialogueMode,
+        selectedHeroTopic: null,
+      };
+    }
+
+    return {
+      keeperDialogOpen: false,
+      keeperMenu: 'root' as KeeperMenuState,
+      selectedItem: null,
+      randomTipItem: null,
+      selectedHero: null,
+      heroMode: 'patarejas' as HeroDialogueMode,
+      selectedHeroTopic: null,
+    };
+  }, [subPath, lastKeeperMenu]);
+
+  const {
+    keeperDialogOpen,
+    keeperMenu,
+    selectedItem,
+    randomTipItem,
+    selectedHero,
+    heroMode,
+    selectedHeroTopic,
+  } = routeState;
+
+  const navigateTavern = (segments: string[], options?: SubPathNavigateOptions) => {
+    onNavigateSubPath?.(segments, options);
+  };
+
   const openKeeperDialog = () => {
-    setSelectedHero(null);
-    setSelectedItem(null);
-    setKeeperMenu('root');
-    setKeeperDialogOpen(true);
+    setLastKeeperMenu('root');
+    navigateTavern(['smuklininkas']);
+  };
+
+  const setKeeperMenuAndRoute = (nextMenu: KeeperMenuState) => {
+    setLastKeeperMenu(nextMenu);
+    if (nextMenu === 'root') {
+      navigateTavern(['smuklininkas']);
+    } else if (nextMenu === 'patarimas') {
+      pickRandomTip();
+    } else {
+      navigateTavern(['smuklininkas', nextMenu]);
+    }
   };
 
   const pickRandomTip = () => {
@@ -62,23 +251,72 @@ export const TavernView: React.FC<TavernViewProps> = ({
       const filtered = pool.filter((item) => item.id !== randomTipItem.id);
       next = filtered[Math.floor(Math.random() * filtered.length)];
     }
-    setRandomTipItem(next);
-    setSelectedItem(null);
-    setKeeperMenu('patarimas');
+    setLastKeeperMenu('patarimas');
+    navigateTavern(['smuklininkas', 'patarimas', getItemSlug(next)]);
+  };
+
+  const handleSelectItem = (item: ShopItem | null) => {
+    if (!item) {
+      const backMenu =
+        keeperMenu === 'patarejas'
+          ? 'patarejas'
+          : selectedItem?.category === 'lodging'
+          ? 'paslaugos'
+          : 'pirkti';
+      navigateTavern(['smuklininkas', backMenu]);
+      return;
+    }
+    if (keeperMenu === 'patarejas') {
+      setLastKeeperMenu('patarejas');
+    } else {
+      setLastKeeperMenu(item.category === 'lodging' ? 'paslaugos' : 'pirkti');
+    }
+    navigateTavern([getItemSlug(item)]);
   };
 
   const handleDirectCounterItemClick = (item: ShopItem) => {
-    setSelectedHero(null);
-    setKeeperDialogOpen(true);
-    setKeeperMenu(item.category === 'lodging' ? 'paslaugos' : 'pirkti');
-    setSelectedItem(item);
+    setLastKeeperMenu(item.category === 'lodging' ? 'paslaugos' : 'pirkti');
+    navigateTavern([getItemSlug(item)]);
   };
 
   const handleHeroClick = (hero: TavernHero) => {
-    setKeeperDialogOpen(false);
-    setSelectedItem(null);
-    setSelectedHero(hero);
-    setSelectedHeroTopic(hero.topics[0] ?? null);
+    const heroSlug = getItemSlug(hero);
+    if (selectedHero && heroMode === 'temos') {
+      const firstTopic = hero.topics[0];
+      navigateTavern(
+        firstTopic ? [heroSlug, 'temos', getItemSlug(firstTopic)] : [heroSlug, 'temos']
+      );
+    } else {
+      navigateTavern([heroSlug]);
+    }
+  };
+
+  const handleHeroModeChange = (mode: HeroDialogueMode) => {
+    if (!selectedHero) return;
+    const heroSlug = getItemSlug(selectedHero);
+    if (mode === 'temos') {
+      const topic = selectedHeroTopic ?? selectedHero.topics[0];
+      navigateTavern(
+        topic ? [heroSlug, 'temos', getItemSlug(topic)] : [heroSlug, 'temos']
+      );
+    } else {
+      navigateTavern([heroSlug]);
+    }
+  };
+
+  const handleHeroTopicSelect = (topic: HeroTopic | null) => {
+    if (!selectedHero) return;
+    const heroSlug = getItemSlug(selectedHero);
+    if (topic) {
+      navigateTavern([heroSlug, 'temos', getItemSlug(topic)]);
+    } else {
+      navigateTavern([heroSlug, 'temos']);
+    }
+  };
+
+  const closeAllDialogs = () => {
+    setLastKeeperMenu('root');
+    navigateTavern([]);
   };
 
   const anyDialogOpen = Boolean(isGlobalMenuOpen || keeperDialogOpen || selectedHero);
@@ -96,8 +334,14 @@ export const TavernView: React.FC<TavernViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. TAVERNKEEPER HOTSPOT */}
-          <div
-            onClick={openKeeperDialog}
+          <a
+            href={buildHash('tavern', ['smuklininkas'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openKeeperDialog();
+            }}
             onMouseEnter={() =>
               setHoveredLabel(`${TAVERN_KEEPER.name} — Pirkti / Paslaugos / Patarimas`)
             }
@@ -108,13 +352,8 @@ export const TavernView: React.FC<TavernViewProps> = ({
               width: `${TAVERN_KEEPER.hotspot.width}%`,
               height: `${TAVERN_KEEPER.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={TAVERN_KEEPER.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openKeeperDialog();
-            }}
-            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center gap-1.5 group"
+            className="no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/80 hover:shadow-[0_0_30px_rgba(251,191,36,0.45)] flex flex-col items-center justify-center gap-1.5 group"
           >
             {showHotspotHints && (
               <>
@@ -124,16 +363,22 @@ export const TavernView: React.FC<TavernViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 2. COUNTER & SHELF DIRECT ITEMS HOTSPOTS */}
           {counterHotspotItems.map((item) => {
             const hotspot = item.counterHotspot!;
             const labelAbove = item.id === 'drink-ale-pint' || item.id === 'travel-feed';
             return (
-              <div
+              <a
                 key={item.id}
-                onClick={() => handleDirectCounterItemClick(item)}
+                href={buildHash('tavern', [getItemSlug(item)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleDirectCounterItemClick(item);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(`${hotspot.label}: ${item.name} (${item.price})`)
                 }
@@ -144,13 +389,8 @@ export const TavernView: React.FC<TavernViewProps> = ({
                   width: `${hotspot.width}%`,
                   height: `${hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={item.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleDirectCounterItemClick(item);
-                }}
-                className={`absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.6)] flex ${
+                className={`no-underline absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.6)] flex ${
                   labelAbove ? 'flex-col-reverse' : 'flex-col'
                 } items-center justify-center gap-1 group`}
               >
@@ -162,7 +402,7 @@ export const TavernView: React.FC<TavernViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
 
@@ -170,9 +410,15 @@ export const TavernView: React.FC<TavernViewProps> = ({
           {TAVERN_HEROES.map((hero) => {
             const labelAbove = hero.id === 'mage';
             return (
-              <div
+              <a
                 key={hero.id}
-                onClick={() => handleHeroClick(hero)}
+                href={buildHash('tavern', [getItemSlug(hero)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleHeroClick(hero);
+                }}
                 onMouseEnter={() => setHoveredLabel(`${hero.name} — ${hero.specialty}`)}
                 onMouseLeave={() => setHoveredLabel(null)}
                 style={{
@@ -181,13 +427,8 @@ export const TavernView: React.FC<TavernViewProps> = ({
                   width: `${hero.hotspot.width}%`,
                   height: `${hero.hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={hero.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleHeroClick(hero);
-                }}
-                className={`absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-sky-400/15 hover:ring-2 hover:ring-sky-300/80 hover:shadow-[0_0_25px_rgba(56,189,248,0.45)] flex ${
+                className={`no-underline absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-sky-400/15 hover:ring-2 hover:ring-sky-300/80 hover:shadow-[0_0_25px_rgba(56,189,248,0.45)] flex ${
                   labelAbove ? 'flex-col-reverse' : 'flex-col'
                 } items-center justify-center gap-1.5 group`}
               >
@@ -199,7 +440,7 @@ export const TavernView: React.FC<TavernViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
         </>
@@ -279,17 +520,14 @@ export const TavernView: React.FC<TavernViewProps> = ({
       {keeperDialogOpen && (
         <KeeperDialogueWindow
           menu={keeperMenu}
-          setMenu={setKeeperMenu}
+          setMenu={setKeeperMenuAndRoute}
           selectedItem={selectedItem}
-          setSelectedItem={setSelectedItem}
+          setSelectedItem={handleSelectItem}
           randomTipItem={randomTipItem}
           onPickRandomTip={pickRandomTip}
           buyableItems={buyableItems}
           lodgingServices={lodgingServices}
-          onClose={() => {
-            setKeeperDialogOpen(false);
-            setSelectedItem(null);
-          }}
+          onClose={closeAllDialogs}
         />
       )}
 
@@ -298,9 +536,11 @@ export const TavernView: React.FC<TavernViewProps> = ({
         <HeroDialogueWindow
           hero={selectedHero}
           onSelectHero={handleHeroClick}
+          heroMode={heroMode}
+          onSelectMode={handleHeroModeChange}
           selectedTopic={selectedHeroTopic}
-          onSelectTopic={setSelectedHeroTopic}
-          onClose={() => setSelectedHero(null)}
+          onSelectTopic={handleHeroTopicSelect}
+          onClose={closeAllDialogs}
         />
       )}
 

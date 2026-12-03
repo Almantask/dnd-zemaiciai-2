@@ -56,14 +56,19 @@ export const ExitZone: React.FC<ExitZoneProps> = ({
       }}
       onMouseEnter={() => setIsLit(true)}
       onMouseLeave={() => setIsLit(false)}
+      onFocus={() => setIsLit(true)}
+      onBlur={() => setIsLit(false)}
       onClick={onExit}
       role="button"
       tabIndex={0}
       onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') onExit();
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onExit();
+        }
       }}
       aria-label="Išeiti į miestelį"
-      className="hidden md:flex fixed bottom-0 h-24 z-30 cursor-pointer flex-col items-center justify-end pb-3 select-none group"
+      className="hidden md:flex fixed bottom-0 h-24 z-30 cursor-pointer flex-col items-center justify-end pb-3 select-none group focus:outline-none"
     >
       {/* Subtle resting light crack under the closed door */}
       <div
@@ -116,6 +121,16 @@ export const ExitZone: React.FC<ExitZoneProps> = ({
           filter: 'blur(10px)',
         }}
       />
+
+      {/* Subtle resting doorway prompt so desktop users immediately spot how to leave */}
+      <span
+        aria-hidden="true"
+        className={`pointer-events-none absolute bottom-2.5 left-1/2 -translate-x-1/2 z-10 px-4 py-1 rounded-full bg-stone-950/65 border border-amber-500/35 text-amber-200/80 font-display text-[11px] tracking-[0.26em] uppercase backdrop-blur-sm shadow-md transition-all duration-300 ${
+          isLit ? 'opacity-0 translate-y-2' : 'opacity-85 translate-y-0'
+        }`}
+      >
+        ↓ {label}
+      </span>
 
       {/* Text "išeiti" illuminated by outside light */}
       <span

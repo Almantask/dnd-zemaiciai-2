@@ -4,15 +4,16 @@ import {
   SmithyRule,
   SmithyService,
 } from '../types';
+import { SMITHY_ARMOR_PARTS_ITEMS } from './smithyArmorPartsData';
 import { SMITHY_MARTIAL_AND_RANGED_ITEMS } from './smithyWeaponsData';
 
 export const SMITHY_MERCHANT = {
   name: 'Kalvis Tautvilas',
   role: 'Ginklakalys, šarvadirbys ir runų kalvis',
   shopName: 'Baltų Kalvė',
-  shopSubtitle: 'Šarvai, skydai, kovos ginklai ir užkerėtos relikvijos',
+  shopSubtitle: 'Šarvai, atskiros dalys, skydai, kovos ginklai ir užkerėtos relikvijos',
   greeting:
-    'Sveikas užsukęs, kary! Žaizdras dar rusena, o mano lentynose rasi viską nuo paprasto baltiško diržo kirvelio ir pavėzos iki pilnų riterio plokštinių šarvų. O jei akis krypsta į tą švytinčią vitriną už mano nugaros — ten guli tikri stebuklai: runomis grūdinti magiški ginklai! Apžiūrėk prekes arba sakyk, ko ieškai.',
+    'Sveikas užsukęs, kary! Žaizdras dar rusena, o mano lentynose rasi tiek pilnus riterio šarvų komplektus, tiek atskiras dalis — gali atskirai įsigyti šalmą, krūtinės šarvą, šarvuotas pirštines ar kelnes! O jei akis krypsta į tą švytinčią vitriną už mano nugaros — ten guli runomis grūdinti magiški ginklai. Apžiūrėk prekes arba sakyk, ko ieškai.',
   hotspot: {
     x: 45,
     y: 37,
@@ -25,14 +26,24 @@ export const SMITHY_CATEGORIES: SmithyCategory[] = [
   {
     id: 'armor',
     numberLabel: '1',
-    title: 'Šarvai ir skydai (Armor and Shields)',
-    shortTitle: 'Šarvai ir skydai',
+    title: 'Šarvų komplektai ir skydai (Armor and Shields)',
+    shortTitle: 'Šarvų komplektai',
     intro:
-      'Lengvieji, vidutiniai ir sunkieji XV a. LDK bei baltų šarvai — nuo lininio pošarvio ir briedžio kailio iki bajoro pusinių bei pilnų riterio plokštinių šarvų ir garsiosios lietuviškosios pavėzos.',
+      'Pilni lengvieji, vidutiniai ir sunkieji XV a. LDK bei baltų šarvų komplektai (PHB) — nuo lininio pošarvio ir briedžio kailio iki bajoro pusinių bei pilnų riterio plokštinių šarvų ir garsiosios lietuviškosios pavėzos.',
+  },
+  {
+    id: 'armor_parts',
+    numberLabel: '2',
+    title: 'Atskiros šarvų dalys: šalmai, krūtinė, pirštinės, kelnės',
+    shortTitle: 'Šarvų dalys',
+    intro:
+      'Nenori ar dar neišgali pirkti viso šarvų komplekto iš karto? Čia gali atskirai įsigyti šalmą, krūtinės antkrūtinį, šarvuotas pirštines arba šarvuotas kelnes — arba susirinkti individualų rinkinį pagal savo kišenę ir stilių.',
+    dmNote:
+      'Atskirų šarvų dalių pirkimas: bazinį AC suteikia krūtinės šarvas (arba pilnas komplektas), o šalmas, pirštinės ir kelnės suteikia praktišką taktinę naudą (1d4 kumščio žala, apsauga nuo spąstų, kritinių smūgių ar nuginklavimo) neišbalansuojant D&D 5e AC ribų. Surinkus visas 4 derančias dalis, kalvis gali jas pritaikyti kaip pilną komplektą.',
   },
   {
     id: 'simple_melee',
-    numberLabel: '2',
+    numberLabel: '3',
     title: 'Paprastieji artimos kovos ginklai (Simple Melee Weapons)',
     shortTitle: 'Paprastieji ginklai',
     intro:
@@ -40,7 +51,7 @@ export const SMITHY_CATEGORIES: SmithyCategory[] = [
   },
   {
     id: 'martial_melee',
-    numberLabel: '3',
+    numberLabel: '4',
     title: 'Kariškieji artimos kovos ginklai (Martial Melee Weapons)',
     shortTitle: 'Kariškieji ginklai',
     intro:
@@ -48,7 +59,7 @@ export const SMITHY_CATEGORIES: SmithyCategory[] = [
   },
   {
     id: 'ranged',
-    numberLabel: '4',
+    numberLabel: '5',
     title: 'Tolimosios kovos ginklai (Ranged Weapons)',
     shortTitle: 'Tolimieji ginklai',
     intro:
@@ -56,7 +67,7 @@ export const SMITHY_CATEGORIES: SmithyCategory[] = [
   },
   {
     id: 'magic_weapons',
-    numberLabel: '5',
+    numberLabel: '6',
     title: 'Magiški ginklai, runų relikvijos ir kalvės užsakymai',
     shortTitle: 'Magiški ginklai',
     intro:
@@ -136,6 +147,14 @@ export const SMITHY_RULES: SmithyRule[] = [
     details:
       'Dėvint šarvus be atitinkamo įgūdžio patiriate Disadvantage visiems Strength/Dexterity metimams ir negalite leisti burtų. Jei sunkieji šarvai reikalauja Str 13 arba Str 15, o jos trūksta, jūsų greitis sumažėja 10 pėdų (išskyrus nykštukus).',
   },
+  {
+    id: 'rule-piecemeal-armor',
+    title: 'Atskirų šarvų dalių pirkimas (Piecemeal Armor)',
+    dndReference: 'Pasirinktinė Kalvės taisyklė — Šalmas, Krūtinė, Pirštinės, Kelnės',
+    summary: 'Krūtinė duoda bazinį AC · Šalmas, pirštinės ir kelnės — taktinė nauda arba komplekto rinkimas',
+    details:
+      'Kalvėje galima atskirai pirkti šalmą, krūtinės šarvą, pirštines ar kelnes. Bazinę Šarvų klasę (AC) lemia krūtinės šarvas (arba pilnas komplektas), kad nebūtų išbalansuota D&D 5e matematika, o kitos dalys prideda praktines savybes (pvz., 1d4 kumštis su pirštinėmis, kritinio smūgio sugėrimas šalmu ar apsauga nuo spąstų). Surinkus visas 4 vienos klasės dalis, jos sudaro pilną šarvų komplektą.',
+  },
 ];
 
 const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
@@ -161,14 +180,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Pigiausia apsauga, o po grandininiu ar plokštiniu šarvu ją dėvi kiekvienas karys, kad geležis kaulų nenutrintų.“',
     whenToUse:
       'Pradinio lygio veikėjams su ribotu biudžetu arba kaip šiltas apatinis sluoksnis žiemą.',
-    sceneHotspot: {
-      x: 8,
-      y: 42,
-      width: 7.5,
-      height: 27,
-      label: 'Pošarvis',
-      labelAlign: 'center',
-    },
   },
   {
     id: 'leather-armor',
@@ -188,14 +199,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Lengvi, tylūs ir atsparūs lietui — miško žvalgui pats pirmasis pasirinkimas.“',
     whenToUse:
       'Vagims, žvalgams, bardams ir burtininkams su lengvųjų šarvų įgūdžiu, norintiems judėti tyliai.',
-    sceneHotspot: {
-      x: 15.8,
-      y: 23,
-      width: 6.5,
-      height: 16.5,
-      label: 'Odos šarvai',
-      labelAlign: 'bottom',
-    },
   },
   {
     id: 'studded-leather-armor',
@@ -255,14 +258,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Kolčuga žiedas prie žiedo — per keturis mėnesius surinkau. Užsimeti sermėgą ant viršaus ir eini per miestą ramia širdimi.“',
     whenToUse:
       'Žvalgams, dvasininkams ir kariams, norintiems geros metalinės apsaugos neprarandant tylaus judėjimo (Stealth).',
-    sceneHotspot: {
-      x: 16,
-      y: 43,
-      width: 7.5,
-      height: 34,
-      label: 'Kolčuga',
-      labelAlign: 'bottom',
-    },
   },
   {
     id: 'scale-mail',
@@ -282,14 +277,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Už penkiasdešimt auksinių gauni keturiolika šarvų klasės! Tiesa, žvynai skamba einant, tad paslaptimi nepavadinsi.“',
     whenToUse:
       'Puikus kainos ir apsaugos santykis 1–4 lygio vidutinių šarvų kovotojams (Ranger, Cleric, Fighter, Barbarian).',
-    sceneHotspot: {
-      x: 22.4,
-      y: 24.5,
-      width: 6,
-      height: 15.5,
-      label: 'Žvyniniai',
-      labelAlign: 'top',
-    },
   },
   {
     id: 'breastplate',
@@ -309,14 +296,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Brangus plienas — keturi šimtai auksinių, bet lankstus, lengvas ir nė garso neskleidžia. Net strėlės nuo išgaubtos krūtinės nuslysta.“',
     whenToUse:
       'Geriausias pasirinkimas vidutinių šarvų veikėjams (Ranger, Cleric, Artificer, Bard), nenorintiems Stealth nuobaudos.',
-    sceneHotspot: {
-      x: 7.5,
-      y: 21.5,
-      width: 8.2,
-      height: 18,
-      label: 'Kirasa',
-      labelAlign: 'top',
-    },
   },
   {
     id: 'half-plate',
@@ -403,14 +382,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Kol taupai pilniems riterio šarvams, juostinis šarvas už du šimtus auksinių atlaikys beveik tiek pat, kiek kryžiuočio kirasa!“',
     whenToUse:
       'Puikus vidurinis žingsnis (3–6 lygyje) sunkiųjų šarvų kariams ir paladinams (17 AC, su skydu jau 19 AC!).',
-    sceneHotspot: {
-      x: 36.5,
-      y: 61,
-      width: 17,
-      height: 11,
-      label: 'Plokšteliniai šarvai',
-      labelAlign: 'bottom',
-    },
   },
   {
     id: 'plate-armor',
@@ -671,5 +642,6 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
 
 export const SMITHY_ITEMS: SmithyItem[] = [
   ...SMITHY_ARMOR_AND_SIMPLE_ITEMS,
+  ...SMITHY_ARMOR_PARTS_ITEMS,
   ...SMITHY_MARTIAL_AND_RANGED_ITEMS,
 ];

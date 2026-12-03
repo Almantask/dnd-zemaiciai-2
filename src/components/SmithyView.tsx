@@ -2,16 +2,20 @@ import React, { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  Check,
   Eye,
   Flame,
   Hammer,
   Package,
+  Plus,
   Search,
+  Shield,
   Sparkles,
+  Trash2,
   Wrench,
   X,
 } from 'lucide-react';
-import { SmithyCategoryId, SmithyItem } from '../types';
+import { ArmorPartSlot, SmithyCategoryId, SmithyItem } from '../types';
 import {
   SMITHY_CATEGORIES,
   SMITHY_ITEMS,
@@ -19,21 +23,75 @@ import {
   SMITHY_RULES,
   SMITHY_SERVICES,
 } from '../data/smithyData';
+import {
+  ARMOR_PART_SLOTS,
+  formatSmithyCopperPrice,
+} from '../data/smithyArmorPartsData';
 import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { NpcAdvisorPanel } from './NpcAdvisorPanel';
+import { getSmithyAdvice } from '../data/smithyAdvisorData';
+import {
+  buildHash,
+  findBySlugOrId,
+  getItemSlug,
+  isModifiedClick,
+  normalizeSegment,
+} from '../utils/routing';
+import type { SubPathNavigateOptions } from '../App';
 
 type SmithyMenuState =
   | 'root'
   | SmithyCategoryId
   | 'all'
   | 'paslaugos'
+  | 'patarejas'
   | 'patarimas';
+
+const SMITHY_MENU_TO_SLUG: Record<Exclude<SmithyMenuState, 'root'>, string> = {
+  armor: 'sarvai',
+  armor_parts: 'sarvu-dalys',
+  simple_melee: 'paprasti-ginklai',
+  martial_melee: 'kovos-ginklai',
+  ranged: 'nuotoliniai',
+  magic_weapons: 'magiski-ginklai',
+  all: 'visos',
+  paslaugos: 'paslaugos',
+  patarejas: 'patarejas',
+  patarimas: 'patarimas',
+};
+
+const SMITHY_SLUG_TO_MENU: Record<string, SmithyMenuState> = {
+  sarvai: 'armor',
+  armor: 'armor',
+  'sarvu-dalys': 'armor_parts',
+  armor_parts: 'armor_parts',
+  'armor-parts': 'armor_parts',
+  'paprasti-ginklai': 'simple_melee',
+  simple_melee: 'simple_melee',
+  'simple-melee': 'simple_melee',
+  'kovos-ginklai': 'martial_melee',
+  martial_melee: 'martial_melee',
+  'martial-melee': 'martial_melee',
+  nuotoliniai: 'ranged',
+  ranged: 'ranged',
+  'magiski-ginklai': 'magic_weapons',
+  magic_weapons: 'magic_weapons',
+  'magic-weapons': 'magic_weapons',
+  visos: 'all',
+  all: 'all',
+  paslaugos: 'paslaugos',
+  patarejas: 'patarejas',
+  patarimas: 'patarimas',
+};
 
 interface SmithyViewProps {
   onExit: () => void;
   isGlobalMenuOpen?: boolean;
+  subPath?: string[];
+  onNavigateSubPath?: (segments: string[], options?: SubPathNavigateOptions) => void;
 }
 
 function getHotspotStyleClasses(glowColor?: 'amber' | 'cyan' | 'orange' | 'emerald') {
@@ -72,20 +130,126 @@ function getHotspotStyleClasses(glowColor?: 'amber' | 'cyan' | 'orange' | 'emera
 export const SmithyView: React.FC<SmithyViewProps> = ({
   onExit,
   isGlobalMenuOpen = false,
+  subPath = [],
+  onNavigateSubPath,
 }) => {
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [menu, setMenu] = useState<SmithyMenuState>('root');
-  const [selectedItem, setSelectedItem] = useState<SmithyItem | null>(null);
-  const [randomTipItem, setRandomTipItem] = useState<SmithyItem | null>(null);
+  const [lastListMenu, setLastListMenu] = useState<SmithyMenuState>('root');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [hoveredOption, setHoveredOption] = useState<string | null>('armor');
   const [showHotspotHints, setShowHotspotHints] = useState(true);
   const [hoveredLabel, setHoveredLabel] = useState<string | null>(null);
 
+  const routeState = useMemo(() => {
+    const first = subPath[0] ? normalizeSegment(subPath[0]) : '';
+    const second = subPath[1];
+    const third = subPath[2];
+
+    if (!first) {
+      return {
+        dialogOpen: false,
+        menu: 'root' as SmithyMenuState,
+        selectedItem: null as SmithyItem | null,
+        randomTipItem: null as SmithyItem | null,
+      };
+    }
+
+    if (first === 'kalvis' || first === 'tautvilas') {
+      const secNorm = second ? normalizeSegment(second) : '';
+      if (!secNorm) {
+        return {
+          dialogOpen: true,
+          menu: 'root' as SmithyMenuState,
+          selectedItem: null,
+          randomTipItem: null,
+        };
+      }
+      const matchedMenu = SMITHY_SLUG_TO_MENU[secNorm];
+      if (matchedMenu === 'patarimas') {
+        return {
+          dialogOpen: true,
+          menu: 'patarimas' as SmithyMenuState,
+          selectedItem: null,
+          randomTipItem: findBySlugOrId(SMITHY_ITEMS, third) ?? SMITHY_ITEMS[0] ?? null,
+        };
+      }
+      if (matchedMenu) {
+        return {
+          dialogOpen: true,
+          menu: matchedMenu,
+          selectedItem: null,
+          randomTipItem: null,
+        };
+      }
+      const itemInNpc = findBySlugOrId(SMITHY_ITEMS, second);
+      if (itemInNpc) {
+        return {
+          dialogOpen: true,
+          menu: itemInNpc.category as SmithyMenuState,
+          selectedItem: itemInNpc,
+          randomTipItem: null,
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: 'root' as SmithyMenuState,
+        selectedItem: null,
+        randomTipItem: null,
+      };
+    }
+
+    // Direct category shorthand (#kalve/sarvai)
+    const directMenu = SMITHY_SLUG_TO_MENU[first];
+    if (directMenu) {
+      if (directMenu === 'patarimas') {
+        return {
+          dialogOpen: true,
+          menu: 'patarimas' as SmithyMenuState,
+          selectedItem: null,
+          randomTipItem: findBySlugOrId(SMITHY_ITEMS, second) ?? SMITHY_ITEMS[0] ?? null,
+        };
+      }
+      return {
+        dialogOpen: true,
+        menu: directMenu,
+        selectedItem: null,
+        randomTipItem: null,
+      };
+    }
+
+    // Direct item (#kalve/<itemSlug> or #kalve/preke/<itemSlug>)
+    const itemSeg = first === 'preke' ? second : subPath[0];
+    const matchedItem = findBySlugOrId(SMITHY_ITEMS, itemSeg);
+    if (matchedItem) {
+      return {
+        dialogOpen: true,
+        menu:
+          lastListMenu === 'all' || lastListMenu === 'patarejas'
+            ? lastListMenu
+            : (matchedItem.category as SmithyMenuState),
+        selectedItem: matchedItem,
+        randomTipItem: null,
+      };
+    }
+
+    return {
+      dialogOpen: false,
+      menu: 'root' as SmithyMenuState,
+      selectedItem: null,
+      randomTipItem: null,
+    };
+  }, [subPath, lastListMenu]);
+
+  const { dialogOpen, menu, selectedItem, randomTipItem } = routeState;
+  const [activeArmorSlotFilter, setActiveArmorSlotFilter] = useState<ArmorPartSlot | 'all'>('all');
+  const [selectedArmorParts, setSelectedArmorParts] = useState<
+    Partial<Record<ArmorPartSlot, SmithyItem>>
+  >({});
+
   const itemsByCategory = useMemo(() => {
     const grouped: Record<SmithyCategoryId, SmithyItem[]> = {
       armor: [],
+      armor_parts: [],
       simple_melee: [],
       martial_melee: [],
       ranged: [],
@@ -97,8 +261,69 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
     return grouped;
   }, []);
 
+  const armorPartsCountBySlot = useMemo(() => {
+    const counts: Record<ArmorPartSlot, number> = {
+      helmet: 0,
+      chest: 0,
+      gloves: 0,
+      pants: 0,
+    };
+    for (const item of itemsByCategory.armor_parts) {
+      if (item.armorSlot) {
+        counts[item.armorSlot] += 1;
+      }
+    }
+    return counts;
+  }, [itemsByCategory.armor_parts]);
+
+  const selectedPartsList = useMemo(() => {
+    return ARMOR_PART_SLOTS.map((slot) => selectedArmorParts[slot.id]).filter(
+      (item): item is SmithyItem => Boolean(item)
+    );
+  }, [selectedArmorParts]);
+
+  const selectedPartsTotalCp = useMemo(
+    () => selectedPartsList.reduce((sum, item) => sum + (item.priceCp ?? 0), 0),
+    [selectedPartsList]
+  );
+
+  const selectedPartsTotalWeightLb = useMemo(
+    () => selectedPartsList.reduce((sum, item) => sum + (item.weightLb ?? 0), 0),
+    [selectedPartsList]
+  );
+
+  const toggleArmorPartInOrder = (item: SmithyItem) => {
+    if (!item.armorSlot) return;
+    const slot = item.armorSlot;
+    setSelectedArmorParts((prev) => {
+      if (prev[slot]?.id === item.id) {
+        const next = { ...prev };
+        delete next[slot];
+        return next;
+      }
+      return { ...prev, [slot]: item };
+    });
+  };
+
+  const clearArmorPartSlot = (slot: ArmorPartSlot) => {
+    setSelectedArmorParts((prev) => {
+      const next = { ...prev };
+      delete next[slot];
+      return next;
+    });
+  };
+
+  const clearAllArmorParts = () => {
+    setSelectedArmorParts({});
+  };
+
   const categoryById = useMemo(
     () => new Map(SMITHY_CATEGORIES.map((c) => [c.id, c])),
+    []
+  );
+
+  const itemsById = useMemo(
+    () => new Map(SMITHY_ITEMS.map((item) => [item.id, item])),
     []
   );
 
@@ -111,17 +336,21 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
     menu !== 'root' &&
     menu !== 'all' &&
     menu !== 'paslaugos' &&
+    menu !== 'patarejas' &&
     menu !== 'patarimas'
       ? categoryById.get(menu) ?? null
       : null;
 
   const filteredItems = useMemo(() => {
-    const base =
+    let base =
       menu === 'all'
         ? SMITHY_ITEMS
         : activeCategory
         ? itemsByCategory[activeCategory.id]
         : [];
+    if (menu === 'armor_parts' && activeArmorSlotFilter !== 'all') {
+      base = base.filter((item) => item.armorSlot === activeArmorSlotFilter);
+    }
     const q = searchQuery.trim().toLowerCase();
     if (!q) return base;
     return base.filter(
@@ -135,7 +364,7 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
         item.mechanicalRule.toLowerCase().includes(q) ||
         item.price.toLowerCase().includes(q)
     );
-  }, [menu, activeCategory, itemsByCategory, searchQuery]);
+  }, [menu, activeCategory, itemsByCategory, activeArmorSlotFilter, searchQuery]);
 
   const groupedCategoryItems = useMemo(() => {
     if (!activeCategory) return [];
@@ -158,12 +387,42 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
     return groups;
   }, [activeCategory, filteredItems]);
 
+  const setMenu = (nextMenu: SmithyMenuState) => {
+    setLastListMenu(nextMenu);
+    if (nextMenu === 'root') {
+      onNavigateSubPath?.(['kalvis']);
+    } else if (nextMenu === 'patarimas') {
+      pickRandomTip();
+    } else {
+      onNavigateSubPath?.(['kalvis', SMITHY_MENU_TO_SLUG[nextMenu]]);
+    }
+  };
+
+  const setSelectedItem = (item: SmithyItem | null) => {
+    if (!item) {
+      const backMenu: SmithyMenuState =
+        menu === 'root' || menu === 'patarimas'
+          ? selectedItem?.category ?? 'armor'
+          : menu;
+      setMenu(backMenu);
+      return;
+    }
+    if (menu === 'all' || menu === 'patarejas') {
+      setLastListMenu(menu);
+    } else {
+      setLastListMenu(item.category);
+    }
+    if (item.armorSlot) {
+      setActiveArmorSlotFilter(item.armorSlot);
+    }
+    onNavigateSubPath?.([getItemSlug(item)]);
+  };
+
   const openMerchantMenu = (initialMenu: SmithyMenuState = 'root') => {
-    setSelectedItem(null);
     setSearchQuery('');
-    setMenu(initialMenu);
+    setActiveArmorSlotFilter('all');
     setHoveredOption(initialMenu === 'root' ? 'armor' : null);
-    setDialogOpen(true);
+    setMenu(initialMenu);
   };
 
   const pickRandomTip = () => {
@@ -174,23 +433,21 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
       const filtered = pool.filter((item) => item.id !== randomTipItem.id);
       next = filtered[Math.floor(Math.random() * filtered.length)];
     }
-    setRandomTipItem(next);
-    setSelectedItem(null);
-    setMenu('patarimas');
-    setDialogOpen(true);
+    setLastListMenu('patarimas');
+    onNavigateSubPath?.(['kalvis', 'patarimas', getItemSlug(next)]);
   };
 
   const handleDirectItemClick = (item: SmithyItem) => {
     setSearchQuery('');
-    setMenu(item.category);
-    setSelectedItem(item);
-    setDialogOpen(true);
+    setActiveArmorSlotFilter(item.armorSlot ?? 'all');
+    setLastListMenu(item.category);
+    onNavigateSubPath?.([getItemSlug(item)]);
   };
 
   const closeDialog = () => {
-    setDialogOpen(false);
-    setSelectedItem(null);
+    setLastListMenu('root');
     setSearchQuery('');
+    onNavigateSubPath?.([]);
   };
 
   const anyDialogOpen = Boolean(isGlobalMenuOpen || dialogOpen);
@@ -208,8 +465,14 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
       renderHotspots={() => (
         <>
           {/* 1. BLACKSMITH NPC (KALVIS TAUTVILAS) HOTSPOT */}
-          <div
-            onClick={() => openMerchantMenu('root')}
+          <a
+            href={buildHash('smithy', ['kalvis'])}
+            draggable={false}
+            onClick={(e) => {
+              if (isModifiedClick(e)) return;
+              e.preventDefault();
+              openMerchantMenu('root');
+            }}
             onMouseEnter={() =>
               setHoveredLabel(
                 `${SMITHY_MERCHANT.name} — Visos ${SMITHY_ITEMS.length} prekės: šarvai, ginklai, magiškos relikvijos ir paslaugos`
@@ -222,13 +485,8 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
               width: `${SMITHY_MERCHANT.hotspot.width}%`,
               height: `${SMITHY_MERCHANT.hotspot.height}%`,
             }}
-            role="button"
-            tabIndex={0}
             aria-label={SMITHY_MERCHANT.name}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') openMerchantMenu('root');
-            }}
-            className="absolute z-20 hover:z-30 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/90 hover:shadow-[0_0_32px_rgba(251,191,36,0.55)] flex flex-col items-center justify-start pt-1.5 gap-1 group"
+            className="no-underline absolute z-20 hover:z-30 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/15 hover:ring-2 hover:ring-amber-300/90 hover:shadow-[0_0_32px_rgba(251,191,36,0.55)] flex flex-col items-center justify-start pt-1.5 gap-1 group"
           >
             {showHotspotHints && (
               <>
@@ -238,7 +496,7 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                 </span>
               </>
             )}
-          </div>
+          </a>
 
           {/* 2. DIRECT CLICKABLE ARMOR, WEAPONS & GLOWING MAGIC RELICS */}
           {sceneHotspotItems.map((item) => {
@@ -258,9 +516,15 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                 : 'items-center';
 
             return (
-              <div
+              <a
                 key={item.id}
-                onClick={() => handleDirectItemClick(item)}
+                href={buildHash('smithy', [getItemSlug(item)])}
+                draggable={false}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  handleDirectItemClick(item);
+                }}
                 onMouseEnter={() =>
                   setHoveredLabel(
                     `${item.isMagic ? '✦ ' : ''}${item.name} (${item.dndTerm}) — ${
@@ -275,13 +539,8 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                   width: `${hotspot.width}%`,
                   height: `${hotspot.height}%`,
                 }}
-                role="button"
-                tabIndex={0}
                 aria-label={item.name}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') handleDirectItemClick(item);
-                }}
-                className={`absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 ${
+                className={`no-underline absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 ${
                   style.box
                 } flex ${
                   hotspot.labelAbove ? 'flex-col-reverse' : 'flex-col'
@@ -302,7 +561,7 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                     </span>
                   </>
                 )}
-              </div>
+              </a>
             );
           })}
         </>
@@ -399,7 +658,10 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
         >
           {/* ======================== ROOT MENU ======================== */}
           {menu === 'root' && !selectedItem && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-5 items-start">
+              <p className="lg:hidden text-amber-100/90 italic text-xs sm:text-sm leading-snug pb-2 border-b border-amber-700/35">
+                „{SMITHY_MERCHANT.greeting}“
+              </p>
               <div className="lg:col-span-7 space-y-1 pl-1">
                 {SMITHY_CATEGORIES.map((cat) => (
                   <ShieldOption
@@ -415,6 +677,7 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                     onMouseEnter={() => setHoveredOption(cat.id)}
                     onClick={() => {
                       setSearchQuery('');
+                      setActiveArmorSlotFilter('all');
                       setMenu(cat.id);
                     }}
                   />
@@ -445,6 +708,17 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                   />
                   <ShieldOption
                     size="md"
+                    label="✦ Patarimas pagal tavo lygį ir klasę"
+                    rightBadge="1–20 l."
+                    active={hoveredOption === 'patarejas'}
+                    onMouseEnter={() => setHoveredOption('patarejas')}
+                    onClick={() => {
+                      setSearchQuery('');
+                      setMenu('patarejas');
+                    }}
+                  />
+                  <ShieldOption
+                    size="md"
                     label="Atsitiktinis kalvio patarimas"
                     active={hoveredOption === 'patarimas'}
                     onMouseEnter={() => setHoveredOption('patarimas')}
@@ -461,7 +735,7 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                 </div>
               </div>
 
-              <div className="lg:col-span-5 border-t lg:border-t-0 lg:border-l border-amber-700/35 pt-4 lg:pt-0 lg:pl-5 space-y-3">
+              <div className="hidden lg:block lg:col-span-5 lg:border-l border-amber-700/35 lg:pl-5 space-y-3">
                 <p className="text-amber-100/95 italic text-sm sm:text-base leading-relaxed">
                   „{SMITHY_MERCHANT.greeting}“
                 </p>
@@ -478,7 +752,8 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                     </>
                   ) : (
                     <>
-                      Čia rasi visus 50 pagrindinių D&amp;D 5e šarvų ir ginklų su XV a. LDK
+                      Čia rasi pilnus D&amp;D 5e šarvų komplektus, atskiras šarvų dalis (šalmus,
+                      krūtinės šarvus, pirštines ir kelnes), visus kovos ginklus su XV a. LDK
                       atitikmenimis bei 12 magiškų ginklų ir kalvės relikvijų. Spausk skyrių arba
                       bet kurį daiktą scenoje!
                     </>
@@ -491,94 +766,83 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
           {/* ======================== CATEGORY OR ALL ITEMS VIEW ======================== */}
           {(activeCategory || menu === 'all') && !selectedItem && (
             <div className="space-y-3.5">
-              {/* Top Category Switcher & Back Link */}
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-700/80 pb-2.5">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {SMITHY_CATEGORIES.map((cat) => {
-                    const isMagicCat = cat.id === 'magic_weapons';
-                    return (
-                      <button
-                        key={cat.id}
-                        type="button"
-                        onClick={() => {
-                          setMenu(cat.id);
-                          setSearchQuery('');
-                        }}
-                        className={`px-2.5 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold transition-colors ${
-                          menu === cat.id
-                            ? isMagicCat
-                              ? 'bg-cyan-500/25 border border-cyan-300 text-cyan-100'
-                              : 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
-                            : isMagicCat
-                            ? 'bg-cyan-950/45 border border-cyan-600/50 text-cyan-200 hover:text-cyan-100'
-                            : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
-                        }`}
-                      >
-                        {cat.numberLabel}. {isMagicCat ? '✦ ' : ''}
-                        {cat.shortTitle} ({itemsByCategory[cat.id].length})
-                      </button>
-                    );
-                  })}
-                  <button
-                    type="button"
-                    onClick={() => setMenu('all')}
-                    className={`px-2.5 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold transition-colors ${
-                      menu === 'all'
-                        ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
-                        : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
-                    }`}
-                  >
-                    Visos ({SMITHY_ITEMS.length})
-                  </button>
+              {/* Sticky Category Switcher, Search & Back Link */}
+              <div className="sticky -top-7 sm:-top-8 z-20 -mx-4 sm:-mx-10 px-4 sm:px-10 pt-2.5 pb-2.5 bg-[#0e0b09]/95 backdrop-blur-md border-b border-stone-700/80 space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex sm:flex-wrap items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-0.5 sm:pb-0">
+                    {SMITHY_CATEGORIES.map((cat) => {
+                      const isMagicCat = cat.id === 'magic_weapons';
+                      return (
+                        <button
+                          key={cat.id}
+                          type="button"
+                          onClick={() => {
+                            setMenu(cat.id);
+                            setSearchQuery('');
+                            if (cat.id !== 'armor_parts') {
+                              setActiveArmorSlotFilter('all');
+                            }
+                          }}
+                          className={`px-2.5 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors ${
+                            menu === cat.id
+                              ? isMagicCat
+                                ? 'bg-cyan-500/25 border border-cyan-300 text-cyan-100'
+                                : 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                              : isMagicCat
+                              ? 'bg-cyan-950/45 border border-cyan-600/50 text-cyan-200 hover:text-cyan-100'
+                              : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
+                          }`}
+                        >
+                          {cat.numberLabel}. {isMagicCat ? '✦ ' : ''}
+                          {cat.shortTitle} ({itemsByCategory[cat.id].length})
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => setMenu('all')}
+                      className={`px-2.5 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors ${
+                        menu === 'all'
+                          ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                          : 'bg-black/35 border border-stone-700 text-stone-300 hover:text-amber-200'
+                      }`}
+                    >
+                      Visos ({SMITHY_ITEMS.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSearchQuery('');
+                        setMenu('paslaugos');
+                      }}
+                      className="px-2.5 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold whitespace-nowrap shrink-0 transition-colors bg-orange-950/50 border border-orange-500/45 text-orange-200 hover:text-orange-100"
+                    >
+                      Paslaugos
+                    </button>
+                  </div>
+
                   <button
                     type="button"
                     onClick={() => {
                       setSearchQuery('');
-                      setMenu('paslaugos');
+                      setMenu('root');
                     }}
-                    className="px-2.5 py-1 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold transition-colors bg-orange-950/50 border border-orange-500/45 text-orange-200 hover:text-orange-100"
+                    className="text-sm text-[#fef08a] hover:underline font-serif italic shrink-0"
                   >
-                    Paslaugos
+                    ‹ Atgal į pagrindinį meniu
                   </button>
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSearchQuery('');
-                    setMenu('root');
-                  }}
-                  className="text-sm text-[#fef08a] hover:underline font-serif italic shrink-0"
-                >
-                  ‹ Atgal į pagrindinį meniu
-                </button>
-              </div>
-
-              {/* Category Intro + Search Input */}
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                {activeCategory ? (
-                  <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
-                    <strong className="not-italic font-display text-amber-300 mr-1.5">
-                      {activeCategory.numberLabel}. {activeCategory.title}:
-                    </strong>
-                    {activeCategory.intro}
-                  </p>
-                ) : (
-                  <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
-                    Visas Kalvės prekių sąrašas ({filteredItems.length} iš {SMITHY_ITEMS.length}).
-                    Paspauskite eilutę norėdami atverti detales, kainą ir D&amp;D 5e taisykles.
-                  </p>
-                )}
-
-                <div className="relative w-full sm:w-64 shrink-0">
+                {/* Search Input (stays sticky with category tabs) */}
+                <div className="relative w-full sm:max-w-xs sm:ml-auto">
                   <Search className="w-3.5 h-3.5 text-amber-400/80 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Ieškoti (pvz., kirasa, kalavijas, +1)..."
+                    placeholder="Ieškoti (pvz., šalmas, pirštinės, kelnės, kirasa)..."
                     aria-label="Ieškoti prekės"
-                    className="w-full pl-8 pr-8 py-1.5 rounded bg-black/55 border border-stone-700 focus:border-amber-400 text-xs sm:text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
+                    className="w-full pl-8 pr-8 py-1.5 rounded bg-black/65 border border-stone-700 focus:border-amber-400 text-xs sm:text-sm text-amber-100 placeholder:text-stone-500 focus:outline-none"
                   />
                   {searchQuery && (
                     <button
@@ -593,6 +857,21 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                 </div>
               </div>
 
+              {/* Category Intro */}
+              {activeCategory ? (
+                <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
+                  <strong className="not-italic font-display text-amber-300 mr-1.5">
+                    {activeCategory.numberLabel}. {activeCategory.title}:
+                  </strong>
+                  {activeCategory.intro}
+                </p>
+              ) : (
+                <p className="text-xs sm:text-sm text-amber-100/85 italic leading-relaxed">
+                  Visas Kalvės prekių sąrašas ({filteredItems.length} iš {SMITHY_ITEMS.length}).
+                  Paspauskite eilutę norėdami atverti detales, kainą ir D&amp;D 5e taisykles.
+                </p>
+              )}
+
               {/* Optional DM Note */}
               {activeCategory?.dmNote && (
                 <div className="p-2.5 rounded bg-cyan-950/35 border border-cyan-400/35 text-xs text-cyan-100/90 leading-relaxed">
@@ -603,6 +882,151 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                 </div>
               )}
 
+              {/* Separate Armor Parts: 4-Slot Order Panel & Slot Filter Tabs */}
+              {menu === 'armor_parts' && (
+                <div className="space-y-3">
+                  <div className="p-3 rounded-lg bg-amber-950/25 border border-amber-600/45 space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 font-display text-xs uppercase tracking-wider text-amber-300 font-bold">
+                        <Shield className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span>
+                          Atskirų šarvų dalių pasirinkimas ({selectedPartsList.length}/4)
+                        </span>
+                      </div>
+                      <span className="text-[11px] text-stone-400 italic">
+                        Gali pirkti tik 1 norimą dalį arba susirinkti savo derinį
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+                      {ARMOR_PART_SLOTS.map((slot) => {
+                        const chosen = selectedArmorParts[slot.id];
+                        const isFiltered = activeArmorSlotFilter === slot.id;
+                        return (
+                          <div
+                            key={slot.id}
+                            className={`rounded border p-2 transition-colors ${
+                              chosen
+                                ? 'bg-emerald-950/35 border-emerald-500/60'
+                                : isFiltered
+                                ? 'bg-amber-900/25 border-amber-400/70'
+                                : 'bg-black/45 border-stone-700/80'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-1 mb-0.5">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveArmorSlotFilter((prev) =>
+                                    prev === slot.id ? 'all' : slot.id
+                                  )
+                                }
+                                className="font-display text-[10.5px] uppercase tracking-wider font-bold text-amber-300 hover:text-[#fef08a] text-left"
+                              >
+                                {slot.label}
+                              </button>
+                              {chosen && (
+                                <button
+                                  type="button"
+                                  onClick={() => clearArmorPartSlot(slot.id)}
+                                  aria-label={`Pašalinti ${slot.label}`}
+                                  title="Pašalinti iš užsakymo"
+                                  className="text-stone-400 hover:text-red-300 transition-colors"
+                                >
+                                  <X className="w-3.5 h-3.5" />
+                                </button>
+                              )}
+                            </div>
+
+                            {chosen ? (
+                              <button
+                                type="button"
+                                onClick={() => setSelectedItem(chosen)}
+                                className="w-full text-left group"
+                              >
+                                <div className="text-xs font-semibold text-emerald-100 group-hover:text-[#fef08a] leading-tight line-clamp-2">
+                                  {chosen.name}
+                                </div>
+                                <div className="text-[11px] text-amber-300/90 font-display font-bold mt-0.5">
+                                  {chosen.price}
+                                </div>
+                              </button>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setActiveArmorSlotFilter(slot.id)}
+                                className="w-full text-left text-[11px] text-stone-400 hover:text-amber-200 italic leading-snug"
+                              >
+                                Nepasirinkta · Rodyti {slot.pluralLabel.toLowerCase()} ›
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {selectedPartsList.length > 0 && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-700/35 text-xs">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          <span className="text-amber-100">
+                            <strong className="text-[#fef08a]">Bendra kaina:</strong>{' '}
+                            {formatSmithyCopperPrice(selectedPartsTotalCp)}
+                          </span>
+                          <span className="text-stone-300">
+                            <strong className="text-amber-300">Svoris:</strong>{' '}
+                            {selectedPartsTotalWeightLb} lb.
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={clearAllArmorParts}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-stone-900/90 hover:bg-red-950/70 border border-stone-700 hover:border-red-500/60 text-stone-300 hover:text-red-200 text-[11px] font-display uppercase tracking-wider transition-colors"
+                        >
+                          <Trash2 className="w-3 h-3" />
+                          <span>Išvalyti</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Slot Filter Pills */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveArmorSlotFilter('all')}
+                      className={`px-2.5 py-1 rounded font-display text-[11px] uppercase tracking-wider font-bold transition-colors ${
+                        activeArmorSlotFilter === 'all'
+                          ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                          : 'bg-black/40 border border-stone-700 text-stone-300 hover:text-amber-200'
+                      }`}
+                    >
+                      Visos dalys ({itemsByCategory.armor_parts.length})
+                    </button>
+                    {ARMOR_PART_SLOTS.map((slot) => {
+                      const isActive = activeArmorSlotFilter === slot.id;
+                      const hasChosen = Boolean(selectedArmorParts[slot.id]);
+                      return (
+                        <button
+                          key={slot.id}
+                          type="button"
+                          onClick={() => setActiveArmorSlotFilter(slot.id)}
+                          className={`px-2.5 py-1 rounded font-display text-[11px] uppercase tracking-wider font-bold transition-colors inline-flex items-center gap-1 ${
+                            isActive
+                              ? 'bg-amber-500/25 border border-[#fef08a] text-[#fef08a]'
+                              : 'bg-black/40 border border-stone-700 text-stone-300 hover:text-amber-200'
+                          }`}
+                        >
+                          {hasChosen && <Check className="w-3 h-3 text-emerald-400 shrink-0" />}
+                          <span>
+                            {slot.pluralLabel} ({armorPartsCountBySlot[slot.id]})
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
               {/* Item List or Full Table */}
               {filteredItems.length === 0 ? (
                 <div className="p-6 text-center rounded bg-black/40 border border-stone-800 text-stone-400 text-sm italic">
@@ -610,43 +1034,76 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                   perjunkite į „Visos ({SMITHY_ITEMS.length})“.
                 </div>
               ) : menu === 'all' ? (
-                <div className="overflow-x-auto rounded border border-stone-700/80 bg-black/40">
-                  <table className="w-full text-left border-collapse text-xs sm:text-sm">
-                    <thead>
-                      <tr className="border-b border-stone-700 bg-amber-950/40 text-amber-300 font-display uppercase text-[11px] tracking-wider">
-                        <th className="py-2 px-3">XV a. baltiškas pavadinimas</th>
-                        <th className="py-2 px-3">Oficialus 5e terminas</th>
-                        <th className="py-2 px-3 hidden lg:table-cell">AC / Žala ir savybės</th>
-                        <th className="py-2 px-3 whitespace-nowrap">Kaina</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-stone-800/80">
-                      {filteredItems.map((item) => (
-                        <tr
-                          key={item.id}
-                          onClick={() => setSelectedItem(item)}
-                          className="hover:bg-amber-900/25 cursor-pointer transition-colors"
-                        >
-                          <td className="py-2 px-3 font-bold text-[#fef08a]">
+                <>
+                  {/* Mobile Stacked Cards (zero horizontal clipping) */}
+                  <div className="md:hidden divide-y divide-stone-800/85 rounded border border-stone-700/80 bg-black/40">
+                    {filteredItems.map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSelectedItem(item)}
+                        className="w-full text-left p-3 hover:bg-amber-900/25 active:bg-amber-900/35 transition-colors space-y-1 cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="font-bold text-sm text-[#fef08a] leading-snug">
                             {item.isMagic && (
                               <span className="text-cyan-300 mr-1" title="Magiškas daiktas">
                                 ✦
                               </span>
                             )}
                             {item.name}
-                          </td>
-                          <td className="py-2 px-3 text-stone-400 italic">{item.dndTerm}</td>
-                          <td className="py-2 px-3 text-stone-200 hidden lg:table-cell">
-                            {item.statsSummary}
-                          </td>
-                          <td className="py-2 px-3 text-amber-200 font-display font-bold whitespace-nowrap">
+                          </span>
+                          <span className="text-xs text-amber-200 font-display font-bold text-right shrink-0">
                             {item.price}
-                          </td>
+                          </span>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-xs">
+                          <span className="text-stone-400 italic">{item.dndTerm}</span>
+                          <span className="text-stone-300">{item.statsSummary}</span>
+                        </div>
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table */}
+                  <div className="hidden md:block overflow-x-auto rounded border border-stone-700/80 bg-black/40">
+                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                      <thead>
+                        <tr className="border-b border-stone-700 bg-amber-950/40 text-amber-300 font-display uppercase text-[11px] tracking-wider">
+                          <th className="py-2 px-3">XV a. baltiškas pavadinimas</th>
+                          <th className="py-2 px-3">Oficialus 5e terminas</th>
+                          <th className="py-2 px-3 hidden lg:table-cell">AC / Žala ir savybės</th>
+                          <th className="py-2 px-3 whitespace-nowrap">Kaina</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="divide-y divide-stone-800/80">
+                        {filteredItems.map((item) => (
+                          <tr
+                            key={item.id}
+                            onClick={() => setSelectedItem(item)}
+                            className="hover:bg-amber-900/25 cursor-pointer transition-colors"
+                          >
+                            <td className="py-2 px-3 font-bold text-[#fef08a]">
+                              {item.isMagic && (
+                                <span className="text-cyan-300 mr-1" title="Magiškas daiktas">
+                                  ✦
+                                </span>
+                              )}
+                              {item.name}
+                            </td>
+                            <td className="py-2 px-3 text-stone-400 italic">{item.dndTerm}</td>
+                            <td className="py-2 px-3 text-stone-200 hidden lg:table-cell">
+                              {item.statsSummary}
+                            </td>
+                            <td className="py-2 px-3 text-amber-200 font-display font-bold whitespace-nowrap">
+                              {item.price}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               ) : (
                 <div className="space-y-3">
                   {groupedCategoryItems.map((group) => (
@@ -656,26 +1113,95 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                           {group.groupTitle} ({group.items.length})
                         </div>
                       )}
-                      {group.items.map((item) => (
-                        <ShieldOption
-                          key={item.id}
-                          size="md"
-                          label={`${item.isMagic ? '✦ ' : ''}${item.name} (${item.dndTerm}) — ${
-                            item.statsSummary
-                          }`}
-                          rightBadge={
-                            item.rarity ? `${item.rarity} · ${item.price}` : item.price
-                          }
-                          active={hoveredOption === item.id}
-                          onMouseEnter={() => setHoveredOption(item.id)}
-                          onClick={() => setSelectedItem(item)}
-                        />
-                      ))}
+                      {group.items.map((item) => {
+                        const isPartSelected = Boolean(
+                          item.armorSlot && selectedArmorParts[item.armorSlot]?.id === item.id
+                        );
+                        if (item.armorSlot) {
+                          return (
+                            <div key={item.id} className="flex items-stretch gap-1.5">
+                              <div className="flex-1 min-w-0">
+                                <ShieldOption
+                                  size="md"
+                                  label={`${item.name} (${item.dndTerm}) — ${item.statsSummary}`}
+                                  rightBadge={item.price}
+                                  active={hoveredOption === item.id || isPartSelected}
+                                  onMouseEnter={() => setHoveredOption(item.id)}
+                                  onClick={() => setSelectedItem(item)}
+                                />
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleArmorPartInOrder(item)}
+                                title={
+                                  isPartSelected
+                                    ? 'Pašalinti šią dalį iš užsakymo'
+                                    : 'Įtraukti šią dalį į atskirą užsakymą'
+                                }
+                                className={`shrink-0 self-center px-2.5 py-1.5 rounded font-display text-[10.5px] sm:text-[11px] uppercase tracking-wider font-bold inline-flex items-center gap-1 transition-colors ${
+                                  isPartSelected
+                                    ? 'bg-emerald-900/75 hover:bg-emerald-800/80 border border-emerald-400/80 text-emerald-100'
+                                    : 'bg-amber-950/60 hover:bg-amber-800/60 border border-amber-600/60 text-amber-200 hover:text-[#fef08a]'
+                                }`}
+                              >
+                                {isPartSelected ? (
+                                  <>
+                                    <Check className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+                                    <span className="hidden sm:inline">Pasirinkta</span>
+                                  </>
+                                ) : (
+                                  <>
+                                    <Plus className="w-3.5 h-3.5 text-amber-300 shrink-0" />
+                                    <span className="hidden sm:inline">Pirkti atskirai</span>
+                                  </>
+                                )}
+                              </button>
+                            </div>
+                          );
+                        }
+                        return (
+                          <ShieldOption
+                            key={item.id}
+                            size="md"
+                            label={`${item.isMagic ? '✦ ' : ''}${item.name} (${item.dndTerm}) — ${
+                              item.statsSummary
+                            }`}
+                            rightBadge={
+                              item.rarity ? `${item.rarity} · ${item.price}` : item.price
+                            }
+                            active={hoveredOption === item.id}
+                            onMouseEnter={() => setHoveredOption(item.id)}
+                            onClick={() => setSelectedItem(item)}
+                          />
+                        );
+                      })}
                     </div>
                   ))}
                 </div>
               )}
             </div>
+          )}
+
+          {/* ======================== LEVEL & CLASS ADVISOR ======================== */}
+          {menu === 'patarejas' && !selectedItem && (
+            <NpcAdvisorPanel
+              idPrefix="smithy-advisor"
+              headerTitle="Kalvio Tautvilo patarimas pagal tavo lygį ir klasę"
+              onBack={() => setMenu('root')}
+              classContextMode="armor_weapon"
+              getAdvice={getSmithyAdvice}
+              itemsHeading="Rekomenduojami šarvai ir ginklai Kalvėje (paspausk norėdamas peržiūrėti):"
+              resolveItem={(entry) => {
+                const item = itemsById.get(entry.itemId);
+                if (!item) return null;
+                return {
+                  entry,
+                  name: item.name,
+                  price: item.price,
+                  onSelect: () => setSelectedItem(item),
+                };
+              }}
+            />
           )}
 
           {/* ======================== SERVICES & SMITHY RULES ======================== */}
@@ -849,12 +1375,7 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
                   )}
                   <button
                     type="button"
-                    onClick={() => {
-                      if (menu === 'root' || menu === 'patarimas') {
-                        setMenu(selectedItem.category);
-                      }
-                      setSelectedItem(null);
-                    }}
+                    onClick={() => setSelectedItem(null)}
                     className="text-sm text-[#fef08a] hover:underline font-serif italic"
                   >
                     ‹ Grįžti į sąrašą
@@ -865,6 +1386,69 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
               <p className="text-amber-200 italic text-base md:text-lg leading-relaxed">
                 {selectedItem.shopkeeperComment}
               </p>
+
+              {/* Separate Armor Part Action Bar */}
+              {selectedItem.armorSlot && (() => {
+                const slotMeta = ARMOR_PART_SLOTS.find((s) => s.id === selectedItem.armorSlot);
+                const isInOrder =
+                  selectedArmorParts[selectedItem.armorSlot]?.id === selectedItem.id;
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded bg-amber-950/35 border border-amber-600/45">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => toggleArmorPartInOrder(selectedItem)}
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded font-display text-xs uppercase tracking-wider font-bold transition-colors ${
+                          isInOrder
+                            ? 'bg-emerald-900/80 hover:bg-emerald-800 border border-emerald-400 text-emerald-100'
+                            : 'bg-amber-600/30 hover:bg-amber-500/40 border border-amber-400 text-[#fef08a]'
+                        }`}
+                      >
+                        {isInOrder ? (
+                          <>
+                            <Check className="w-3.5 h-3.5 text-emerald-300" />
+                            <span>Pasirinkta užsakyme (Pašalinti)</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-3.5 h-3.5 text-amber-300" />
+                            <span>
+                              Pirkti atskirai ({slotMeta?.label ?? 'Šarvų dalis'})
+                            </span>
+                          </>
+                        )}
+                      </button>
+
+                      {slotMeta && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setActiveArmorSlotFilter(slotMeta.id);
+                            setMenu('armor_parts');
+                          }}
+                          className="text-xs font-display uppercase tracking-wider text-amber-300 hover:text-[#fef08a] underline underline-offset-2"
+                        >
+                          Rodyti visus: {slotMeta.pluralLabel} ({armorPartsCountBySlot[slotMeta.id]})
+                        </button>
+                      )}
+                    </div>
+
+                    {selectedPartsList.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveArmorSlotFilter('all');
+                          setMenu('armor_parts');
+                        }}
+                        className="text-xs text-emerald-200 hover:text-[#fef08a] font-display font-bold"
+                      >
+                        Užsakyme: {selectedPartsList.length}/4 ·{' '}
+                        {formatSmithyCopperPrice(selectedPartsTotalCp)} ›
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-sm">
                 <div className="p-3 rounded bg-black/40 border border-stone-700/80">

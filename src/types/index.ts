@@ -476,10 +476,13 @@ export interface MagicShopCraftingRule {
 
 export type SmithyCategoryId =
   | 'armor'
+  | 'armor_parts'
   | 'simple_melee'
   | 'martial_melee'
   | 'ranged'
   | 'magic_weapons';
+
+export type ArmorPartSlot = 'helmet' | 'chest' | 'gloves' | 'pants';
 
 export interface SmithyCategory {
   id: SmithyCategoryId;
@@ -494,6 +497,9 @@ export interface SmithyItem {
   id: string;
   category: SmithyCategoryId;
   subGroup?: string;
+  armorSlot?: ArmorPartSlot;
+  priceCp?: number;
+  weightLb?: number;
   name: string;
   dndTerm: string;
   price: string;
