@@ -308,3 +308,24 @@
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(217, 119, 6, 0.8);
 }
+
+/* Warm sepia scrollbar for parchment book pages */
+.parchment-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(122, 82, 42, 0.55) rgba(180, 152, 108, 0.25);
+}
+.parchment-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.parchment-scroll::-webkit-scrollbar-track {
+  background: rgba(168, 138, 92, 0.22);
+  border-radius: 3px;
+}
+.parchment-scroll::-webkit-scrollbar-thumb {
+  background: rgba(122, 82, 42, 0.52);
+  border-radius: 3px;
+  border: 1px solid rgba(235, 220, 188, 0.45);
+}
+.parchment-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(122, 32, 19, 0.68);
+}

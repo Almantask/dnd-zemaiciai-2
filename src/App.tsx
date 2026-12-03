@@ -5,9 +5,27 @@ import { TavernView } from './components/TavernView';
 import { ArchiveView } from './components/ArchiveView';
 import { CharacterCreationView } from './components/CharacterCreationView';
 import { AlkaView } from './components/AlkaView';
+import { StableView } from './components/StableView';
+import { ArcheryView } from './components/ArcheryView';
+import { GeneralShopView } from './components/GeneralShopView';
+import { TailorView } from './components/TailorView';
+import { MagicShopView } from './components/MagicShopView';
+import { SmithyView } from './components/SmithyView';
 import { CurrencyHelpModal } from './components/CurrencyHelpModal';
 
-const OPEN_PLACES: PlaceId[] = ['town', 'tavern', 'archive', 'character_creation', 'alka'];
+const OPEN_PLACES: PlaceId[] = [
+  'town',
+  'tavern',
+  'archive',
+  'archery',
+  'character_creation',
+  'alka',
+  'stable',
+  'general_shop',
+  'tailor',
+  'magic_shop',
+  'smithy',
+];
 
 function getPlaceFromHash(): PlaceId {
   const hash = window.location.hash.replace(/^#/, '') as PlaceId;
@@ -73,10 +91,46 @@ export const App: React.FC = () => {
           onReaderOpenChange={setReaderOpen}
         />
       )}
+      {currentPlace === 'archery' && (
+        <ArcheryView
+          onExit={handleExitToTown}
+          isGlobalMenuOpen={currencyModalOpen}
+        />
+      )}
       {currentPlace === 'character_creation' && (
         <CharacterCreationView onExit={handleExitToTown} />
       )}
       {currentPlace === 'alka' && <AlkaView onExit={handleExitToTown} />}
+      {currentPlace === 'stable' && (
+        <StableView
+          onExit={handleExitToTown}
+          isGlobalMenuOpen={currencyModalOpen}
+        />
+      )}
+      {currentPlace === 'general_shop' && (
+        <GeneralShopView
+          onExit={handleExitToTown}
+          isGlobalMenuOpen={currencyModalOpen}
+        />
+      )}
+      {currentPlace === 'tailor' && (
+        <TailorView
+          onExit={handleExitToTown}
+          isGlobalMenuOpen={currencyModalOpen}
+        />
+      )}
+      {currentPlace === 'magic_shop' && (
+        <MagicShopView
+          onExit={handleExitToTown}
+          isGlobalMenuOpen={currencyModalOpen}
+        />
+      )}
+      {currentPlace === 'smithy' && (
+        <SmithyView
+          onExit={handleExitToTown}
+          isGlobalMenuOpen={currencyModalOpen}
+        />
+      )}
     </main>
   );
 };

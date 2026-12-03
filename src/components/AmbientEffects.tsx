@@ -191,6 +191,12 @@ export const AmbientEffects: React.FC<AmbientEffectsProps> = ({ scene }) => {
       {ready && scene === 'town' && <TownAtmosphere box={box} />}
       {ready && scene === 'tavern' && <TavernAtmosphere box={box} />}
       {ready && scene === 'archive' && <ArchiveAtmosphere box={box} />}
+      {ready && scene === 'stable' && <StableAtmosphere box={box} />}
+      {ready && scene === 'archery' && <ArcheryAtmosphere box={box} />}
+      {ready && scene === 'general_shop' && <GeneralShopAtmosphere box={box} />}
+      {ready && scene === 'tailor' && <TailorAtmosphere box={box} />}
+      {ready && scene === 'magic_shop' && <MagicShopAtmosphere box={box} />}
+      {ready && scene === 'smithy' && <SmithyAtmosphere box={box} />}
     </div>
   );
 };
@@ -785,6 +791,827 @@ const ArchiveAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
           >
             <div
               className="w-1.5 h-1.5 rounded-full bg-amber-100/90 shadow-[0_0_6px_rgba(253,230,138,0.9)] animate-dust"
+              style={{ animationDelay: mote.delay }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const StableAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
+  // Subtle shaft of daylight falling from the high barn loft slats onto the straw floor
+  const loftX = 70.6;
+  const loftY = 17.5;
+  const floorX = 56.5;
+  const floorY = 78.0;
+  const dx = ((floorX - loftX) / 100) * box.width;
+  const dy = ((floorY - loftY) / 100) * box.height;
+  const beamLength = Math.hypot(dx, dy);
+  const beamAngle = -Math.atan2(dx, dy) * (180 / Math.PI);
+  const beamCenter = point(box, (loftX + floorX) / 2, (loftY + floorY) / 2);
+
+  const hayMotes = [
+    { x: 67.5, y: 26, delay: '0s' },
+    { x: 64.2, y: 39, delay: '1.1s' },
+    { x: 60.8, y: 52, delay: '2.2s' },
+    { x: 58.2, y: 65, delay: '3.4s' },
+    { x: 75.5, y: 47, delay: '1.7s' },
+    { x: 47.0, y: 58, delay: '2.9s' },
+    { x: 85.0, y: 46, delay: '4.1s' },
+  ];
+
+  return (
+    <>
+      {/* Wall torch mounted on the central wooden post */}
+      <Spot
+        box={box}
+        x={54.4}
+        y={36.8}
+        diameter={2.4}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        duration="2.1s"
+      />
+      <Spot
+        box={box}
+        x={54.4}
+        y={37.5}
+        diameter={7.2}
+        className="rounded-full bg-orange-500/35 blur-xl animate-flicker"
+        delay="0.3s"
+        duration="3.1s"
+      />
+      <Puffs
+        box={box}
+        x={54.4}
+        y={34.5}
+        count={2}
+        rise={0.055}
+        drift={0.005}
+        stagger={1.8}
+        blurClass="blur-md"
+        className="bg-stone-300/25"
+      />
+
+      {/* Daylight shaft streaming through the loft planks */}
+      <div
+        className="absolute"
+        style={{
+          left: beamCenter.left,
+          top: beamCenter.top,
+          width: 0.08 * box.width,
+          height: beamLength,
+          transform: `translate(-50%, -50%) rotate(${beamAngle}deg)`,
+        }}
+      >
+        <div
+          className="absolute inset-0 bg-gradient-to-b from-amber-100/25 via-amber-200/12 to-transparent blur-lg animate-flicker"
+          style={{ animationDuration: '6s' }}
+        />
+      </div>
+
+      {/* Warm daylight glow at the back and right stable windows */}
+      <Patch
+        box={box}
+        x={76.5}
+        y={45.2}
+        w={6.8}
+        h={10.5}
+        className="rounded-md bg-amber-100/25 blur-lg animate-flicker"
+        delay="0.9s"
+        duration="5.2s"
+      />
+      <Patch
+        box={box}
+        x={94.6}
+        y={42.5}
+        w={5.5}
+        h={16}
+        className="rounded-md bg-amber-100/20 blur-xl animate-flicker"
+        delay="1.8s"
+        duration="5.8s"
+      />
+
+      {/* Drifting golden hay & dust motes in the barn light */}
+      {hayMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-amber-100/85 shadow-[0_0_6px_rgba(253,230,138,0.85)] animate-dust"
+              style={{ animationDelay: mote.delay }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const ArcheryAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
+  const sunMotes = [
+    { x: 24, y: 38, delay: '0s' },
+    { x: 39, y: 44, delay: '0.9s' },
+    { x: 54, y: 35, delay: '1.8s' },
+    { x: 66, y: 42, delay: '2.6s' },
+    { x: 77, y: 36, delay: '3.4s' },
+    { x: 46, y: 58, delay: '4.1s' },
+  ];
+
+  return (
+    <>
+      {/* Warm sunset glow along the horizon */}
+      <Patch
+        box={box}
+        x={56}
+        y={8}
+        w={48}
+        h={16}
+        className="rounded-full bg-amber-200/20 blur-3xl animate-flicker"
+        duration="7.5s"
+      />
+
+      {/* Distant bonfire flicker & smoke in the valley behind the far targets */}
+      <Spot
+        box={box}
+        x={81.5}
+        y={29.2}
+        diameter={3.8}
+        className="rounded-full bg-amber-300/65 blur-md animate-flicker"
+        duration="2.8s"
+      />
+      <Puffs
+        box={box}
+        x={81.5}
+        y={27.5}
+        count={3}
+        rise={0.09}
+        drift={0.015}
+        stagger={1.5}
+        className="bg-stone-200/35"
+      />
+
+      {/* Warm lantern-like ambiance inside the fletcher's stall */}
+      <Patch
+        box={box}
+        x={93.5}
+        y={42}
+        w={9}
+        h={16}
+        className="rounded-full bg-amber-300/18 blur-2xl animate-flicker"
+        delay="1.1s"
+        duration="5.2s"
+      />
+
+      {/* Sunlit pollen / dust motes drifting across the range */}
+      {sunMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-amber-100/80 shadow-[0_0_6px_rgba(253,230,138,0.85)] animate-dust"
+              style={{ animationDelay: mote.delay }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const GeneralShopAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
+  const dustMotes = [
+    { x: 18, y: 42, delay: '0s' },
+    { x: 24, y: 54, delay: '1.1s' },
+    { x: 32, y: 48, delay: '2.3s' },
+    { x: 56, y: 38, delay: '0.7s' },
+    { x: 84, y: 46, delay: '1.8s' },
+    { x: 90, y: 56, delay: '3.0s' },
+  ];
+
+  return (
+    <>
+      {/* Center-left wall torch next to the ladder */}
+      <Spot
+        box={box}
+        x={46.5}
+        y={36.2}
+        diameter={2.1}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        duration="2.1s"
+      />
+      <Spot
+        box={box}
+        x={46.5}
+        y={36.8}
+        diameter={6.5}
+        className="rounded-full bg-orange-500/35 blur-xl animate-flicker"
+        delay="0.3s"
+        duration="3.0s"
+      />
+      <Puffs
+        box={box}
+        x={46.5}
+        y={33.8}
+        count={2}
+        rise={0.05}
+        drift={0.004}
+        stagger={1.7}
+        blurClass="blur-md"
+        className="bg-stone-300/20"
+      />
+
+      {/* Right wall torch beside the sunlit window */}
+      <Spot
+        box={box}
+        x={96.4}
+        y={39.8}
+        diameter={2.2}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.6s"
+        duration="2.3s"
+      />
+      <Spot
+        box={box}
+        x={96.4}
+        y={40.4}
+        diameter={6.4}
+        className="rounded-full bg-orange-500/35 blur-xl animate-flicker"
+        delay="0.9s"
+        duration="3.2s"
+      />
+
+      {/* Oil lamp on the right wooden shelf */}
+      <Spot
+        box={box}
+        x={84.1}
+        y={39.2}
+        diameter={2.0}
+        className="rounded-full bg-amber-200/80 blur-sm animate-flicker"
+        delay="0.4s"
+        duration="2.6s"
+      />
+      <Spot
+        box={box}
+        x={84.1}
+        y={39.6}
+        diameter={5.0}
+        className="rounded-full bg-amber-400/25 blur-lg animate-flicker"
+        delay="1.1s"
+        duration="3.6s"
+      />
+
+      {/* Candle flame on the merchant's counter */}
+      <Spot
+        box={box}
+        x={77.6}
+        y={59.2}
+        diameter={1.6}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.8s"
+        duration="2.0s"
+      />
+      <Spot
+        box={box}
+        x={77.6}
+        y={59.6}
+        diameter={4.2}
+        className="rounded-full bg-amber-400/25 blur-md animate-flicker"
+        delay="1.3s"
+        duration="3.0s"
+      />
+
+      {/* Warm daylight entering through the open left doorway and right window */}
+      <Patch
+        box={box}
+        x={15.5}
+        y={48}
+        w={10}
+        h={36}
+        className="rounded-md bg-amber-100/18 blur-2xl animate-flicker"
+        delay="0.5s"
+        duration="6s"
+      />
+      <Patch
+        box={box}
+        x={92}
+        y={42}
+        w={7.5}
+        h={24}
+        className="rounded-md bg-amber-100/22 blur-xl animate-flicker"
+        delay="1.4s"
+        duration="5.5s"
+      />
+
+      {/* Drifting sunlit dust motes inside the Svirnas */}
+      {dustMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-amber-100/80 shadow-[0_0_6px_rgba(253,230,138,0.85)] animate-dust"
+              style={{ animationDelay: mote.delay }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const TailorAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
+  const dustMotes = [
+    { x: 46, y: 42, delay: '0s' },
+    { x: 50, y: 48, delay: '1.0s' },
+    { x: 55, y: 55, delay: '2.1s' },
+    { x: 76, y: 54, delay: '0.7s' },
+    { x: 88, y: 58, delay: '1.7s' },
+    { x: 93, y: 63, delay: '2.8s' },
+  ];
+
+  return (
+    <>
+      {/* Candle flame on the craftsman's workbench (far right) */}
+      <Spot
+        box={box}
+        x={96.7}
+        y={59.8}
+        diameter={1.8}
+        className="rounded-full bg-amber-200/90 blur-sm animate-flicker"
+        duration="2.0s"
+      />
+      <Spot
+        box={box}
+        x={96.5}
+        y={60.5}
+        diameter={6.5}
+        className="rounded-full bg-amber-400/35 blur-xl animate-flicker"
+        delay="0.4s"
+        duration="3.1s"
+      />
+
+      {/* Candle flame on the wooden shelf beside the window */}
+      <Spot
+        box={box}
+        x={54.1}
+        y={42.6}
+        diameter={1.6}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.7s"
+        duration="2.3s"
+      />
+      <Spot
+        box={box}
+        x={54.1}
+        y={43.2}
+        diameter={5.0}
+        className="rounded-full bg-amber-400/28 blur-lg animate-flicker"
+        delay="1.2s"
+        duration="3.4s"
+      />
+
+      {/* Soft daylight entering through the small leaded workshop window */}
+      <Patch
+        box={box}
+        x={48.2}
+        y={38.5}
+        w={7.5}
+        h={16}
+        className="rounded-md bg-amber-100/22 blur-xl animate-flicker"
+        delay="0.5s"
+        duration="5.8s"
+      />
+
+      {/* Drifting workshop dust motes */}
+      {dustMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-amber-100/80 shadow-[0_0_6px_rgba(253,230,138,0.85)] animate-dust"
+              style={{ animationDelay: mote.delay }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const MagicShopAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
+  const crystalMotes = [
+    { x: 79.4, y: 39.2, dx: '-7px', dy: '-18px', delay: '0s', duration: '3.2s', color: 'bg-cyan-200/95 shadow-[0_0_8px_rgba(103,232,249,0.95)]' },
+    { x: 83.2, y: 37.6, dx: '6px', dy: '-21px', delay: '0.8s', duration: '3.5s', color: 'bg-sky-200/95 shadow-[0_0_8px_rgba(125,211,252,0.95)]' },
+    { x: 88.2, y: 36.8, dx: '8px', dy: '-19px', delay: '1.5s', duration: '3.1s', color: 'bg-fuchsia-200/95 shadow-[0_0_8px_rgba(232,121,249,0.95)]' },
+    { x: 85.8, y: 39.5, dx: '-5px', dy: '-22px', delay: '2.2s', duration: '3.7s', color: 'bg-violet-200/95 shadow-[0_0_8px_rgba(196,181,253,0.95)]' },
+    { x: 80.6, y: 38.0, dx: '4px', dy: '-16px', delay: '2.8s', duration: '3.0s', color: 'bg-cyan-100/95 shadow-[0_0_8px_rgba(165,243,252,0.95)]' },
+  ];
+
+  const dustMotes = [
+    { x: 16, y: 32, delay: '0s' },
+    { x: 35, y: 46, delay: '1.0s' },
+    { x: 48, y: 36, delay: '2.1s' },
+    { x: 64, y: 44, delay: '0.7s' },
+    { x: 72, y: 58, delay: '1.8s' },
+    { x: 42, y: 78, delay: '2.9s' },
+  ];
+
+  return (
+    <>
+      {/* 1. Far-left hanging lantern above stairs */}
+      <Spot
+        box={box}
+        x={7.9}
+        y={21.8}
+        diameter={2.5}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        duration="2.2s"
+      />
+      <Spot
+        box={box}
+        x={7.9}
+        y={22.2}
+        diameter={7.2}
+        className="rounded-full bg-amber-400/32 blur-xl animate-flicker"
+        delay="0.4s"
+        duration="3.3s"
+      />
+
+      {/* 2. Upper stair landing lantern */}
+      <Spot
+        box={box}
+        x={26.2}
+        y={12.0}
+        diameter={2.1}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.5s"
+        duration="2.4s"
+      />
+      <Spot
+        box={box}
+        x={26.2}
+        y={12.4}
+        diameter={6.0}
+        className="rounded-full bg-amber-400/28 blur-xl animate-flicker"
+        delay="0.9s"
+        duration="3.5s"
+      />
+
+      {/* 3. Left apothecary shelf lantern */}
+      <Spot
+        box={box}
+        x={28.5}
+        y={40.6}
+        diameter={2.0}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.8s"
+        duration="2.1s"
+      />
+      <Spot
+        box={box}
+        x={28.5}
+        y={41.0}
+        diameter={5.8}
+        className="rounded-full bg-amber-400/30 blur-xl animate-flicker"
+        delay="1.2s"
+        duration="3.2s"
+      />
+
+      {/* 4. Right shelf hanging lantern */}
+      <Spot
+        box={box}
+        x={74.6}
+        y={40.0}
+        diameter={2.1}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.3s"
+        duration="2.3s"
+      />
+      <Spot
+        box={box}
+        x={74.6}
+        y={40.4}
+        diameter={6.0}
+        className="rounded-full bg-amber-400/30 blur-xl animate-flicker"
+        delay="1.0s"
+        duration="3.4s"
+      />
+
+      {/* 5. Glowing arcane crystals on the right display cabinet */}
+      <Spot
+        box={box}
+        x={79.4}
+        y={41.0}
+        diameter={5.0}
+        className="rounded-full bg-cyan-400/40 blur-lg animate-flicker"
+        delay="0.2s"
+        duration="3.6s"
+      />
+      <Spot
+        box={box}
+        x={83.2}
+        y={39.2}
+        diameter={5.6}
+        className="rounded-full bg-sky-400/42 blur-lg animate-flicker"
+        delay="0.9s"
+        duration="3.9s"
+      />
+      <Spot
+        box={box}
+        x={88.2}
+        y={38.2}
+        diameter={6.4}
+        className="rounded-full bg-fuchsia-500/42 blur-xl animate-flicker"
+        delay="1.5s"
+        duration="3.4s"
+      />
+
+      {/* Floating arcane sparks rising from the crystals */}
+      {crystalMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className={`w-1.5 h-1.5 rounded-full ${mote.color} animate-staff-mote`}
+              style={
+                {
+                  animationDelay: mote.delay,
+                  animationDuration: mote.duration,
+                  '--mote-dx': mote.dx,
+                  '--mote-dy': mote.dy,
+                } as React.CSSProperties
+              }
+            />
+          </div>
+        );
+      })}
+
+      {/* 6. Subtle luminous glow on the unobstructed arcane flask, amber staff & wand tip */}
+      <Spot
+        box={box}
+        x={36.1}
+        y={80.5}
+        diameter={4.2}
+        className="rounded-full bg-cyan-300/28 blur-md animate-flicker"
+        delay="0.7s"
+        duration="3.8s"
+      />
+      <Spot
+        box={box}
+        x={4.4}
+        y={42.2}
+        diameter={4.8}
+        className="rounded-full bg-amber-400/42 blur-lg animate-flicker"
+        delay="0.3s"
+        duration="3.1s"
+      />
+      <Spot
+        box={box}
+        x={61.4}
+        y={79.8}
+        diameter={2.6}
+        className="rounded-full bg-amber-300/50 blur-sm animate-flicker"
+        delay="1.1s"
+        duration="2.6s"
+      />
+
+      {/* 7. Soft ambient dust motes */}
+      {dustMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-amber-100/80 shadow-[0_0_6px_rgba(253,230,138,0.85)] animate-dust"
+              style={{ animationDelay: mote.delay }}
+            />
+          </div>
+        );
+      })}
+    </>
+  );
+};
+
+const SmithyAtmosphere: React.FC<{ box: CoverBox }> = ({ box }) => {
+  const magicMotes = [
+    // Fiery embers rising from Perkūno kūjis
+    { x: 62.6, y: 40.5, dx: '-6px', dy: '-20px', delay: '0s', duration: '2.8s', color: 'bg-orange-300/95 shadow-[0_0_9px_rgba(251,146,60,0.95)]' },
+    { x: 64.2, y: 41.2, dx: '8px', dy: '-22px', delay: '0.7s', duration: '3.2s', color: 'bg-amber-200/95 shadow-[0_0_8px_rgba(253,224,71,0.95)]' },
+    { x: 66.8, y: 44.0, dx: '5px', dy: '-18px', delay: '1.4s', duration: '3.0s', color: 'bg-orange-400/90 shadow-[0_0_8px_rgba(249,115,22,0.9)]' },
+    // Cool arcane sparks off the top two blue-glowing blades
+    { x: 65.8, y: 25.4, dx: '7px', dy: '-16px', delay: '0.4s', duration: '3.5s', color: 'bg-sky-200/95 shadow-[0_0_8px_rgba(56,189,248,0.95)]' },
+    { x: 64.6, y: 31.0, dx: '-7px', dy: '-15px', delay: '1.6s', duration: '3.7s', color: 'bg-cyan-200/90 shadow-[0_0_8px_rgba(103,232,249,0.9)]' },
+    // Emerald sparks rising from Pelkių geluonis
+    { x: 66.2, y: 56.8, dx: '6px', dy: '-17px', delay: '1.0s', duration: '3.3s', color: 'bg-emerald-200/95 shadow-[0_0_8px_rgba(52,211,153,0.95)]' },
+  ];
+
+  const dustMotes = [
+    { x: 24, y: 32, delay: '0.2s' },
+    { x: 42, y: 26, delay: '1.3s' },
+    { x: 56, y: 52, delay: '2.4s' },
+    { x: 82, y: 40, delay: '3.1s' },
+  ];
+
+  return (
+    <>
+      {/* 1. Wall sconce candle flame right of the magic shelf */}
+      <Spot
+        box={box}
+        x={73.0}
+        y={20.6}
+        diameter={2.4}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        duration="2.1s"
+      />
+      <Spot
+        box={box}
+        x={73.0}
+        y={21.2}
+        diameter={7.2}
+        className="rounded-full bg-amber-400/32 blur-xl animate-flicker"
+        delay="0.4s"
+        duration="3.2s"
+      />
+
+      {/* 2. Counter candle flame in front of Kalvis Tautvilas */}
+      <Spot
+        box={box}
+        x={59.7}
+        y={61.6}
+        diameter={2.3}
+        className="rounded-full bg-amber-200/85 blur-sm animate-flicker"
+        delay="0.6s"
+        duration="2.3s"
+      />
+      <Spot
+        box={box}
+        x={59.7}
+        y={62.2}
+        diameter={6.8}
+        className="rounded-full bg-amber-400/30 blur-xl animate-flicker"
+        delay="1.0s"
+        duration="3.4s"
+      />
+
+      {/* 3. Glowing blue scimitar (Bangošio kardas) on top shelf */}
+      <Patch
+        box={box}
+        x={66.0}
+        y={25.8}
+        w={10.5}
+        h={4.2}
+        className="rounded-full bg-sky-400/34 blur-md animate-flicker"
+        delay="0.2s"
+        duration="3.8s"
+      />
+
+      {/* 4. Glowing frosty runed longsword (Žiemgalio šerkšno kalavijas) */}
+      <Patch
+        box={box}
+        x={65.4}
+        y={31.2}
+        w={11.0}
+        h={3.6}
+        className="rounded-full bg-cyan-300/28 blur-md animate-flicker"
+        delay="1.1s"
+        duration="4.1s"
+      />
+
+      {/* 5. Blazing fiery warhammer (Perkūno kūjis „Griaustinis“) */}
+      <Spot
+        box={box}
+        x={63.1}
+        y={41.6}
+        diameter={6.4}
+        className="rounded-full bg-orange-500/42 blur-lg animate-flicker"
+        delay="0.3s"
+        duration="2.6s"
+      />
+      <Spot
+        box={box}
+        x={63.1}
+        y={41.6}
+        diameter={2.8}
+        className="rounded-full bg-amber-300/45 blur-sm animate-flicker"
+        delay="0.9s"
+        duration="2.0s"
+      />
+      <Patch
+        box={box}
+        x={67.4}
+        y={44.6}
+        w={6.2}
+        h={3.2}
+        rotate={22}
+        className="rounded-full bg-orange-400/28 blur-md animate-flicker"
+        delay="0.7s"
+        duration="3.1s"
+      />
+
+      {/* 6. Glowing emerald dagger (Pelkių geluonis) on bottom shelf */}
+      <Patch
+        box={box}
+        x={65.8}
+        y={57.6}
+        w={9.5}
+        h={4.4}
+        rotate={15}
+        className="rounded-full bg-emerald-400/36 blur-md animate-flicker"
+        delay="0.5s"
+        duration="3.5s"
+      />
+
+      {/* 7. Floating sparks off the 4 enchanted weapons */}
+      {magicMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={`${mote.x}-${mote.delay}`}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className={`w-1.5 h-1.5 rounded-full ${mote.color} animate-staff-mote`}
+              style={
+                {
+                  animationDelay: mote.delay,
+                  animationDuration: mote.duration,
+                  '--mote-dx': mote.dx,
+                  '--mote-dy': mote.dy,
+                } as React.CSSProperties
+              }
+            />
+          </div>
+        );
+      })}
+
+      {/* 8. Subtle warm dust motes across the smithy */}
+      {dustMotes.map((mote) => {
+        const origin = point(box, mote.x, mote.y);
+        return (
+          <div
+            key={mote.delay}
+            className="absolute"
+            style={{
+              left: origin.left,
+              top: origin.top,
+              transform: 'translate(-50%, -50%)',
+            }}
+          >
+            <div
+              className="w-1.5 h-1.5 rounded-full bg-amber-100/75 shadow-[0_0_6px_rgba(253,230,138,0.8)] animate-dust"
               style={{ animationDelay: mote.delay }}
             />
           </div>

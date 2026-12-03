@@ -362,7 +362,9 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
           <button
             type="button"
             onClick={handleWizardClick}
-            className="inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-violet-950/75 active:bg-violet-800/80 border border-violet-400/60 text-amber-100 font-display text-xs font-bold whitespace-nowrap transition-colors"
+            className={`${
+              openBuildings.length % 2 === 0 ? 'col-span-2 ' : ''
+            }inline-flex items-center justify-center gap-1.5 px-2.5 py-2 rounded-xl bg-violet-950/75 active:bg-violet-800/80 border border-violet-400/60 text-amber-100 font-display text-xs font-bold whitespace-nowrap transition-colors`}
           >
             <Sparkles className="w-3.5 h-3.5 text-violet-300 shrink-0" />
             <span className="truncate">Veikėjo kūrimas</span>

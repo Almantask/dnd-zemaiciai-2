@@ -14,6 +14,7 @@ import {
   Users,
   Sparkles,
   ArrowLeft,
+  ScrollText,
 } from 'lucide-react';
 import {
   ARCHIVE_BOOK_SPREADS,
@@ -28,6 +29,7 @@ import { AmbientEffects } from './AmbientEffects';
 import { PanoramicScene } from './PanoramicScene';
 import { ExitZone } from './ExitZone';
 import { ShieldDialogFrame, ShieldOption } from './DialoguePrototypes';
+import { TimelineBookModal } from './TimelineBookModal';
 
 export interface HoveredEntityState {
   entity: ArchiveEntity;
@@ -736,6 +738,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   };
 
   const [mapModalOpen, setMapModalOpen] = useState(false);
+  const [timelineModalOpen, setTimelineModalOpen] = useState(false);
 
   const [inTrophyRoom, setInTrophyRoom] = useState(false);
   const [selectedTrophy, setSelectedTrophy] = useState<TrophyItem | null>(
@@ -790,14 +793,14 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
   }, [mapModalOpen]);
 
   useLayoutEffect(() => {
-    onReaderOpenChange?.(bookModalOpen || mapModalOpen);
+    onReaderOpenChange?.(bookModalOpen || timelineModalOpen || mapModalOpen);
     return () => onReaderOpenChange?.(false);
-  }, [bookModalOpen, mapModalOpen, onReaderOpenChange]);
+  }, [bookModalOpen, timelineModalOpen, mapModalOpen, onReaderOpenChange]);
 
   const currentSpread = ARCHIVE_BOOK_SPREADS[currentSpreadIndex];
   const currentMap = ARCHIVE_MAPS[0];
   const anyOverlayOpen = Boolean(
-    isGlobalMenuOpen || bookModalOpen || mapModalOpen || inTrophyRoom
+    isGlobalMenuOpen || bookModalOpen || timelineModalOpen || mapModalOpen || inTrophyRoom
   );
 
   return (
@@ -830,6 +833,32 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
               <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-amber-900/95 border border-amber-300 text-amber-50 font-display text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform flex items-center gap-1.5">
                 <BookOpen className="w-3.5 h-3.5 text-amber-300" />
                 Metraščių knyga
+              </div>
+            )}
+          </div>
+
+          {/* 1B. TIMELINE BOOK ON ARCHIVE BOOKSHELF (Center-Right) */}
+          <div
+            onClick={() => setTimelineModalOpen(true)}
+            onMouseEnter={() =>
+              setHoveredLabel(
+                'Laiko juosta — Žemaitijos ir LDK įvykių chronologija (1236–1398)'
+              )
+            }
+            onMouseLeave={() => setHoveredLabel(null)}
+            style={{ left: '62.5%', top: '29.5%', width: '13%', height: '31%' }}
+            role="button"
+            tabIndex={0}
+            aria-label="Laiko juosta"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') setTimelineModalOpen(true);
+            }}
+            className="absolute z-20 rounded-2xl cursor-pointer transition-all duration-300 hover:bg-amber-400/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_35px_rgba(251,191,36,0.55)] group"
+          >
+            {showHotspotHints && (
+              <div className="absolute top-2 left-1/2 -translate-x-1/2 px-3.5 py-1 rounded-full bg-amber-900/95 border border-amber-300 text-amber-50 font-display text-xs font-bold whitespace-nowrap shadow-[0_0_15px_rgba(251,191,36,0.6)] group-hover:scale-110 transition-transform flex items-center gap-1.5">
+                <ScrollText className="w-3.5 h-3.5 text-amber-300" />
+                Laiko juosta
               </div>
             )}
           </div>
@@ -895,7 +924,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
               </h1>
               <p className="text-[11px] sm:text-xs text-amber-400/80 leading-snug">
                 <span className="hidden sm:inline">
-                  Paspauskite ant didžiosios knygos, sieninio žemėlapio arba durų į trofėjų kambarį
+                  Paspauskite ant metraščių ar laiko juostos knygos, sieninio žemėlapio arba durų į trofėjų kambarį
                 </span>
                 <span className="sm:hidden">
                   Slinkite archyvą arba pasirinkite apačioje
@@ -915,22 +944,22 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
       </div>
 
       {/* Desktop Hover Tooltip */}
-      {hoveredLabel && !bookModalOpen && !mapModalOpen && !inTrophyRoom && (
+      {hoveredLabel && !bookModalOpen && !timelineModalOpen && !mapModalOpen && !inTrophyRoom && (
         <div className="hidden md:block pointer-events-none fixed bottom-24 left-1/2 -translate-x-1/2 z-30 px-4 py-2 rounded-full bg-stone-950/90 border border-amber-500/70 text-amber-100 text-xs md:text-sm font-semibold shadow-xl">
           {hoveredLabel}
         </div>
       )}
 
-      {/* Mobile Bottom Quick-Access Bar (4 compact buttons, zero clipping on 375px+) */}
+      {/* Mobile Bottom Quick-Access Bar (5 compact buttons, zero clipping on 375px+) */}
       {!anyOverlayOpen && (
         <nav
           aria-label="Archyvo veiksmai"
-          className="md:hidden fixed bottom-3 inset-x-3 z-30 grid grid-cols-4 gap-1 p-1.5 rounded-2xl bg-stone-950/90 border border-amber-700/60 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.85)]"
+          className="md:hidden fixed bottom-3 inset-x-2 z-30 grid grid-cols-5 gap-1 p-1.5 rounded-2xl bg-stone-950/90 border border-amber-700/60 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.85)]"
         >
           <button
             type="button"
             onClick={onExit}
-            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-stone-600/70 text-stone-200 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-stone-600/70 text-stone-200 font-display text-[10px] font-bold"
           >
             <ArrowLeft className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="truncate max-w-full">Išeiti</span>
@@ -938,15 +967,23 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           <button
             type="button"
             onClick={openBookOnBookmark}
-            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[10px] font-bold"
           >
             <BookOpen className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="truncate max-w-full">Metraščiai</span>
           </button>
           <button
             type="button"
+            onClick={() => setTimelineModalOpen(true)}
+            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-amber-900/80 active:bg-amber-800 border border-amber-400/60 text-amber-50 font-display text-[10px] font-bold"
+          >
+            <ScrollText className="w-4 h-4 text-amber-300 shrink-0" />
+            <span className="truncate max-w-full">Laikas</span>
+          </button>
+          <button
+            type="button"
             onClick={openMapsModal}
-            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-amber-500/50 text-amber-200 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-stone-900/90 active:bg-stone-800 border border-amber-500/50 text-amber-200 font-display text-[10px] font-bold"
           >
             <MapIcon className="w-4 h-4 text-amber-400 shrink-0" />
             <span className="truncate max-w-full">Žemėlapis</span>
@@ -954,7 +991,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           <button
             type="button"
             onClick={() => setInTrophyRoom(true)}
-            className="flex flex-col items-center justify-center gap-0.5 px-1.5 py-1.5 rounded-xl bg-amber-950/80 active:bg-amber-900 border border-amber-500/50 text-amber-100 font-display text-[10px] font-bold"
+            className="flex flex-col items-center justify-center gap-0.5 px-1 py-1.5 rounded-xl bg-amber-950/80 active:bg-amber-900 border border-amber-500/50 text-amber-100 font-display text-[10px] font-bold"
           >
             <Trophy className="w-4 h-4 text-amber-300 shrink-0" />
             <span className="truncate max-w-full">Trofėjai</span>
@@ -1873,6 +1910,14 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* MODAL 1B: FULL-SCREEN TIMELINE TOME („Laiko juosta“)                  */}
+      {/* ===================================================================== */}
+      <TimelineBookModal
+        isOpen={timelineModalOpen}
+        onClose={() => setTimelineModalOpen(false)}
+      />
 
       {/* ===================================================================== */}
       {/* MODAL 2: LDK XV a. WALL MAP AT FULL SIZE                              */}
