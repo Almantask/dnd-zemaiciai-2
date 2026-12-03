@@ -2,6 +2,8 @@
 
 An interactive D&D 5e companion for a 15th-century Samogitian border town in the Grand Duchy of Lithuania (LDK). Walk the painted town, step into the tavern and the archive, and read the campaign chronicle. The interface is in Lithuanian.
 
+**Live site:** https://almantask.github.io/dnd-zemaiciai-2/
+
 ## Features
 
 ### Town
@@ -92,4 +94,4 @@ npm run build
 npm run preview
 ```
 
-Pushes to `main` build the site and deploy it to GitHub Pages.
+Pushes to `main` build the site and deploy it to [GitHub Pages](https://almantask.github.io/dnd-zemaiciai-2/).
