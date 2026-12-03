@@ -521,6 +521,14 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Barbarui ar pėstininkui prie diržo du kirveliai — praverčia ir laužui malkų pasiskaldyti, ir bėgančiam priešui pavymui sviesti.“',
     whenToUse:
       'Jėgos (Strength) kovotojams kaip tolimojo metimo ginklas arba kovai dviem rankomis.',
+    sceneHotspot: {
+      x: 69.5,
+      y: 73,
+      width: 3.4,
+      height: 10,
+      label: 'Kirvelis',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'javelin',
@@ -539,6 +547,14 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Tik penki grašiai už sulicą! Lietuvių raiteliai po keturias ant balno nešiojasi — paleidi iš trisdešimties pėdų ir kryžiuočių rikiuotė subyra.“',
     whenToUse:
       'Geriausias tolimojo metimo ginklas Strength pagrindo kariams, paladinams ir barbarams.',
+    sceneHotspot: {
+      x: 68.5,
+      y: 48,
+      width: 3.5,
+      height: 25,
+      label: 'Sulicos',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'light-hammer',
@@ -575,6 +591,14 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Šestoperas — ne tik ginklas, bet ir vado ženklas. Plunksnos įsirėžia į plokštinį šarvą ir nenuslysta kaip paprastas vėzdas.“',
     whenToUse:
       'Dvasininkams (Cleric) ir kitiems Simple Weapons kovotojams su skydu.',
+    sceneHotspot: {
+      x: 85.5,
+      y: 50.5,
+      width: 2.5,
+      height: 22,
+      label: 'Šestoperas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'quarterstaff',
@@ -593,6 +617,14 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
       '„Du grašiai už uosinę lazdą — kelyje pasiremsi, o jei plėšikai užpuls, dviem rankom ir kietą galvą praskelsi.“',
     whenToUse:
       'Vienuoliams (Monk), druidams (su Shillelagh), burtininkams ir kariams su Polearm Master + skydas deriniu.',
+    sceneHotspot: {
+      x: 63.2,
+      y: 66.5,
+      width: 5.2,
+      height: 20,
+      label: 'Kelioninė lazda',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'sickle',
@@ -630,12 +662,12 @@ const SMITHY_ARMOR_AND_SIMPLE_ITEMS: SmithyItem[] = [
     whenToUse:
       'Universalus, pigus ir galingas ginklas pėstininkams, medžiotojams, vienuoliams ir Polearm Master kovotojams su skydu.',
     sceneHotspot: {
-      x: 70.2,
-      y: 36,
-      width: 5.5,
+      x: 72,
+      y: 35,
+      width: 3.8,
       height: 46,
-      label: 'Ietys ir sulicos',
-      labelAlign: 'bottom',
+      label: 'Ietys',
+      labelAlign: 'center',
     },
   },
 ];

@@ -465,6 +465,19 @@ export const StableView: React.FC<StableViewProps> = ({
           {/* 3. DIRECT TACK & BARDING SCENE HOTSPOTS */}
           {sceneHotspotItems.map((item) => {
             const hotspot = item.sceneHotspot!;
+            const justifyClass =
+              hotspot.labelAlign === 'top'
+                ? 'justify-start pt-1'
+                : hotspot.labelAlign === 'bottom'
+                ? 'justify-end pb-1'
+                : 'justify-center';
+            const alignClass =
+              hotspot.labelHAlign === 'left'
+                ? 'items-start pl-1'
+                : hotspot.labelHAlign === 'right'
+                ? 'items-end pr-1'
+                : 'items-center';
+
             return (
               <a
                 key={item.id}
@@ -486,12 +499,14 @@ export const StableView: React.FC<StableViewProps> = ({
                   height: `${hotspot.height}%`,
                 }}
                 aria-label={item.name}
-                className="no-underline absolute z-20 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.55)] flex flex-col items-center justify-center gap-1 group"
+                className={`no-underline absolute z-20 hover:z-30 rounded-xl cursor-pointer transition-all duration-200 hover:bg-amber-300/20 hover:ring-2 hover:ring-amber-300 hover:shadow-[0_0_20px_rgba(251,191,36,0.55)] flex ${
+                  hotspot.labelAbove ? 'flex-col-reverse' : 'flex-col'
+                } ${alignClass} ${justifyClass} gap-0.5 group`}
               >
                 {showHotspotHints && (
                   <>
-                    <span className="w-3 h-3 rounded-full bg-amber-400 border-2 border-stone-950 shadow-[0_0_10px_rgba(251,191,36,0.95)] group-hover:scale-125 transition-transform shrink-0" />
-                    <span className="px-2 py-0.5 rounded-full bg-stone-950/90 border border-amber-400/75 text-amber-100 font-display text-[11px] font-bold whitespace-nowrap shadow-lg group-hover:scale-105 group-hover:bg-amber-900/95 group-hover:border-amber-300 transition-all">
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber-400 border-2 border-stone-950 shadow-[0_0_8px_rgba(251,191,36,0.95)] group-hover:scale-125 transition-transform shrink-0" />
+                    <span className="px-1.5 py-0.5 rounded-full bg-stone-950/90 border border-amber-400/75 text-amber-100 font-display text-[9.5px] sm:text-[10.5px] font-bold leading-tight whitespace-nowrap shadow-md group-hover:scale-105 group-hover:bg-amber-900/95 group-hover:border-amber-300 transition-all">
                       {hotspot.label}
                     </span>
                   </>

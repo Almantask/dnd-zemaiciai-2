@@ -217,7 +217,7 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
     sceneHotspot: {
       x: 28.5,
       y: 41,
-      width: 16.5,
+      width: 6.8,
       height: 10.5,
       label: 'Gyvybės midus',
       labelAlign: 'top',
@@ -240,6 +240,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Kunigaikščių receptas! Net giliausią kalavijo kirtį užtraukia per vieną atodūsį — laikau tik ypatingiems atvejams.“',
     whenToUse:
       'Pavojingose kovose su bosais ir aukštesnio lygio nuotykiuose, kai paprasto 2d4+2 eliksyro nebepakanka.',
+    sceneHotspot: {
+      x: 35.3,
+      y: 41,
+      width: 4.8,
+      height: 10.5,
+      label: 'Didysis teriakas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'healers-kit',
@@ -284,6 +292,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Kartus kaip pelynas — net akyse ašaros pasirodys, bet jei pelkėje įgels milžiniškas voras ar angis, padėkosi man!“',
     whenToUse:
       'Prieš leidžiantis į vorų urvus, pelkes, gyvačių lizdus arba įtariant, kad puotoje maistas gali būti užnuodytas.',
+    sceneHotspot: {
+      x: 40.2,
+      y: 41.5,
+      width: 5,
+      height: 10,
+      label: 'Priešnuodis',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'holy-water',
@@ -302,6 +318,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Naktį ties senais pilkapiais šitas vanduo vertesnis už sidabrą — nemirėliai dega lyg saulės nutvieksti.“',
     whenToUse:
       'Kovose prieš vėles, zombius, vampyrus ir kipšus, ypač kai grupėje trūksta šviesos (Radiant) magijos.',
+    sceneHotspot: {
+      x: 33,
+      y: 75.5,
+      width: 5,
+      height: 10.5,
+      label: 'Šventintas vanduo',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'perfume',
@@ -379,12 +403,12 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
     whenToUse:
       'Kovai prieš nemagiškiems ginklams atsparius priešus arba tyliai ištirpinti užrūdintą spyną, grandinę ar vyrius.',
     sceneHotspot: {
-      x: 28.5,
-      y: 52.5,
-      width: 14,
-      height: 8.5,
+      x: 32.5,
+      y: 51.5,
+      width: 10,
+      height: 6.5,
       label: 'Vitriolis ir eliksyrai',
-      labelAlign: 'center',
+      labelAlign: 'top',
     },
   },
   {
@@ -476,7 +500,7 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       width: 8.5,
       height: 9.5,
       label: 'Nuodų indeliai',
-      labelAlign: 'bottom',
+      labelAlign: 'top',
     },
   },
   {
@@ -652,6 +676,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Su alembiku ir gera galva net pelkės rūką paversti į ugnį ar rūgštį — tik saugok stiklą žygyje!“',
     whenToUse:
       'Alchemikams, burtininkams ir išradėjams gaminti kovinius mišinius per poilsį bei tirti nepažįstamus eliksyrus.',
+    sceneHotspot: {
+      x: 42,
+      y: 63.5,
+      width: 4.8,
+      height: 8,
+      label: 'Alchemiko indai',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'poisoners-kit',
@@ -688,6 +720,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Vienas kapšas prie diržo — ir daugiau nereikės ieškoti nei šikšnosparnio sparnelio, nei gintaro dulkės!“',
     whenToUse:
       'Universalus sprendimas kiekvienam burtininkui (ypač Ranger arba kelių klasių veikėjams), paliekantis rankas laisvas iki pat burto akimirkos.',
+    sceneHotspot: {
+      x: 28.2,
+      y: 51.5,
+      width: 4.5,
+      height: 9.5,
+      label: 'Burtų kapšas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'druidic-focus-general',
@@ -706,6 +746,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Krivūlė — senasis žynio valdžios ir gamtos ryšio ženklas. Su ja girios dvasios tavo balsą išgirs toli.“',
     whenToUse:
       'Druidams kaip pagrindinis gamtos magijos laidininkas.',
+    sceneHotspot: {
+      x: 7.3,
+      y: 37,
+      width: 4.2,
+      height: 48,
+      label: 'Krivūlė',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'arcane-focus-amber',
@@ -872,9 +920,9 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       'Praktiškiausias fokusas kiekvienam burtininkui: tarnauja ir kaip fokusas, ir kaip artimos kovos ginklas.',
     sceneHotspot: {
       x: 1.5,
-      y: 40,
-      width: 8.5,
-      height: 48,
+      y: 37,
+      width: 5.8,
+      height: 50,
       label: 'Žynio lazdos',
       labelAlign: 'center',
       labelHAlign: 'left',
@@ -923,6 +971,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Pjaustyta tik žalvariu, kad geležis galios neatimtų. Vienas auksinas — ir šventoji giria visada su tavimi.“',
     whenToUse:
       'Lengviausias ir pigiausias druido fokusas.',
+    sceneHotspot: {
+      x: 36,
+      y: 30.5,
+      width: 11,
+      height: 10,
+      label: 'Amalo šakelė',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'druidic-focus-totem',
@@ -973,7 +1029,7 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       width: 7.5,
       height: 31,
       label: 'Kukmedžio lazda',
-      labelAlign: 'center',
+      labelAlign: 'bottom',
       labelHAlign: 'right',
     },
   },
@@ -1024,6 +1080,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Kiekviena rankraštinė knyga — pusės metų darbas. Bet vienas sakinys iš bestiariumo gali išgelbėti būrį nuo pabaisos!“',
     whenToUse:
       'Tyrimams apie pabaisas, istoriją, senąsias runas arba alchemiją prieš pavojingas ekspedicijas.',
+    sceneHotspot: {
+      x: 76.5,
+      y: 79,
+      width: 10.5,
+      height: 13.5,
+      label: 'Traktatai',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'oak-gall-ink',
@@ -1096,6 +1160,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Jei nori, kad tavo raštas ar burto ritinys atlaikytų žygį per lietų — imk tikrą veršio pergamentą.“',
     whenToUse:
       'Burtų ritiniams, žemėlapiams, sutartims ir svarbiems dokumentams.',
+    sceneHotspot: {
+      x: 47.2,
+      y: 68.5,
+      width: 5.2,
+      height: 5.5,
+      label: 'Pergamentas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'hanseatic-paper',
@@ -1132,6 +1204,14 @@ const CORE_MAGIC_SHOP_ITEMS: MagicShopItem[] = [
       '„Nusipirksi ritinį už du šimtus auksinų, o įkritęs į upelį sušlapinsi? Vienas auksinas už dėklą — ir galva rami!“',
     whenToUse:
       'Būtina apsauga kiekvienam, nešiojančiam burtų ritinius, sutartis ar vertingus žemėlapius.',
+    sceneHotspot: {
+      x: 27.8,
+      y: 79,
+      width: 4.8,
+      height: 17,
+      label: 'Ritinių dėklas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'sealing-wax',

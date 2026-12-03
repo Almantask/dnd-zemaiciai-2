@@ -40,12 +40,12 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
     whenToUse:
       'Kariams su skydu, norintiems stiprios vienarankės traiškomosios žalos prieš šarvuotus priešus ar skeletus.',
     sceneHotspot: {
-      x: 42.5,
+      x: 45.4,
       y: 74,
-      width: 6,
-      height: 24,
+      width: 2.8,
+      height: 17,
       label: 'Spragilas',
-      labelAlign: 'bottom',
+      labelAlign: 'top',
     },
   },
   {
@@ -94,10 +94,10 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
     sceneHotspot: {
       x: 91,
       y: 38,
-      width: 7,
-      height: 46,
+      width: 7.5,
+      height: 17,
       label: 'Bardišius',
-      labelAlign: 'center',
+      labelAlign: 'top',
     },
   },
   {
@@ -239,6 +239,14 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
       '„Vokiečiai ją vadina ryto žvaigžde — tik tas, kas ją pamato iš arti, ryto dažnai nebepasitinka.“',
     whenToUse:
       'Vienarankis ginklas su duriamąja žala kariams su skydu, mėgstantiems sunkius, brutalaus stiliaus ginklus.',
+    sceneHotspot: {
+      x: 42.5,
+      y: 74,
+      width: 3.2,
+      height: 24,
+      label: 'Morgenšternas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'pike',
@@ -275,6 +283,14 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
       '„Lietuvos bajorai končiarą riša prie balno — kai kalavijas lūžta į šarvus, šita plieninė adata lengvai randa tarpą po pažastimi.“',
     whenToUse:
       'Vikriems kovotojams (Rogue, Bard, Dex Fighter, Swashbuckler), siekiantiems didžiausios 1d8 Finesse žalos.',
+    sceneHotspot: {
+      x: 90.2,
+      y: 54.5,
+      width: 2.3,
+      height: 39,
+      label: 'Končiaras',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'scimitar',
@@ -319,6 +335,14 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
       '„Pigiau už kardą, patogu nešioti prie diržo net mieste, o ankštame koridoriuje ar kovoje dviem ginklais — pats tas.“',
     whenToUse:
       'Vagims (Rogue), vienuoliams (Monk), lankininkams kaip atsarginis artimos kovos ginklas bei kovotojams dviem ginklais.',
+    sceneHotspot: {
+      x: 92.5,
+      y: 54.5,
+      width: 2.4,
+      height: 39,
+      label: 'Trumpasis kalavijas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'trident',
@@ -389,6 +413,14 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
       '„Jei nenori nešiotis milžiniško dvirankio kūjo, imk riterišką plaktuką — lengvas, patikimas ir vienodai gerai dirba tiek su skydu, tiek dviem rankom.“',
     whenToUse:
       'Kariams, paladinams ir dvasininkams, ieškantiems universalaus traiškomojo ginklo.',
+    sceneHotspot: {
+      x: 47.8,
+      y: 75,
+      width: 4.6,
+      height: 24,
+      label: 'Karo plaktukas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'whip',
@@ -877,6 +909,16 @@ export const SMITHY_MARTIAL_AND_RANGED_ITEMS: SmithyItem[] = [
       '„Geras kalavijas laimi kovą, o geras šarvas leidžia sulaukti rytojaus. Užkerėta pavėza — geriausia dovana, kokią karys gali sau pasidaryti.“',
     whenToUse:
       'Priekinės linijos gynėjams (Tank), norintiems pakelti AC neužimant Attunement vietos.',
+    sceneHotspot: {
+      x: 1.5,
+      y: 62,
+      width: 9.8,
+      height: 36,
+      label: 'Užkerėtas skydas +1',
+      labelAlign: 'center',
+      labelHAlign: 'left',
+      glowColor: 'amber',
+    },
   },
   {
     id: 'magic-adamantine-armor',

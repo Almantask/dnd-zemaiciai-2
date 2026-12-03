@@ -207,11 +207,11 @@ export const MAGIC_SHOP_ARCANA_ITEMS: MagicShopItem[] = [
       'Puikus būdas praplėsti Wizard burtų knygą arba turėti papildomą Cure Wounds / Identify atsargą nenaudojant burtų vietų.',
     sceneHotspot: {
       x: 76.5,
-      y: 71.5,
-      width: 14.5,
-      height: 21,
+      y: 69.5,
+      width: 7,
+      height: 8.5,
       label: 'Burtų ritiniai',
-      labelAlign: 'center',
+      labelAlign: 'top',
     },
   },
   {
@@ -231,6 +231,14 @@ export const MAGIC_SHOP_ARCANA_ITEMS: MagicShopItem[] = [
       '„Stebuklinga migla ar spynų atvėrimas dažną žygį išgelbėjo nuo kraujo praliejimo. Tokius laikau sausoje skrynelėje.“',
     whenToUse:
       'Specifiniams, bet lemiamiems burtams (pvz., Invisibility, Knock, Lesser Restoration), kurių nenorima kasdien ruošti atmintyje.',
+    sceneHotspot: {
+      x: 83.5,
+      y: 71,
+      width: 7,
+      height: 10,
+      label: '2 lygio ritiniai',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'scroll-3rd-level',
@@ -315,6 +323,14 @@ export const MAGIC_SHOP_ARCANA_ITEMS: MagicShopItem[] = [
       '„Pasodink paparčio ar šermukšnio daigelį, palauk mėnulio pilnaties ratą — ir turėsi gyvą sargą, kuris niekada neprašo algos.“',
     whenToUse:
       'Smagus, ilgametis stovyklos ar būsto pagalbininkas, žvalgas ir puikus vaidybos (roleplay) palydovas.',
+    sceneHotspot: {
+      x: 28.2,
+      y: 62,
+      width: 5,
+      height: 9,
+      label: 'Kaukų puodynė',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'orb-of-direction',

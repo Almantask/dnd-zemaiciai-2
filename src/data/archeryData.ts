@@ -58,6 +58,14 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
       '„Iš balno ar tankioje girioje geresnio nerasi! Trumpas, veržlus, bet saugok nuo lietaus — nepamiršk prigriebti vaškuoto Lubje dėklo.“',
     whenToUse:
       'Universalus paprastasis (Simple) lankas: tinka raiteliams, šnipams (Rogue), dainiams, mažųjų rasių šauliams ir kovai tankiame miške ar patalpose.',
+    counterHotspot: {
+      x: 80.5,
+      y: 57,
+      width: 6.5,
+      height: 22,
+      label: 'Totoriški lankai',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'yew-longbow',
@@ -76,11 +84,12 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
     whenToUse:
       'Geriausias pasirinkimas vidutinio ūgio (Medium) kariams ir pėdsekiams (Fighter, Ranger), ypač nuo 5 lygio su Extra Attack — jokio Loading ribojimo ir milžiniškas nuotolis.',
     counterHotspot: {
-      x: 83,
+      x: 87,
       y: 58,
-      width: 10,
-      height: 25,
-      label: 'Lankų stovas',
+      width: 7.5,
+      height: 24,
+      label: 'Kukmedžio lankai',
+      labelAlign: 'bottom',
     },
   },
   {
@@ -166,11 +175,12 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
     whenToUse:
       'Pigiausias atsarginis nuotolinis ginklas visiems (tinka net Druid, Wizard, Sorcerer), daro bludgeoning žalą (puiku prieš skeletus!) ir gali būti naudojama su skydu kitoje rankoje.',
     counterHotspot: {
-      x: 62,
+      x: 62.5,
       y: 76,
-      width: 11,
+      width: 8.5,
       height: 8,
       label: 'Odinės svaidyklės',
+      labelAlign: 'bottom',
     },
   },
   {
@@ -189,6 +199,15 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
       '„Penki denarai už vienetą! Pasiimk kelias už juostos — kai rankoje skydas arba priešas per arti lankui, sviedi staigiai ir taikliai.“',
     whenToUse:
       'Vienintelis paprastasis nuotolinis ginklas su Finesse savybe: gali naudoti tiek Strength (puiku Barbarian/Paladin!), tiek Dexterity, be to veikia su Archery kovos stiliumi ir Sharpshooter.',
+    counterHotspot: {
+      x: 56.5,
+      y: 73.5,
+      width: 5,
+      height: 7.5,
+      label: 'Smiginiai',
+      labelAlign: 'top',
+      labelAbove: true,
+    },
   },
   {
     id: 'blowgun',
@@ -206,6 +225,15 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
       '„Pati adata vos įdurs, bet tyliau už šitą vamzdelį nieko nėra — o jei ant smaigalio užtepsi pelkių nuodų ar migdomųjų, sargybinis net nespės šūktelėti.“',
     whenToUse:
       'Tyliai žvalgybai, nuodų ar migdomųjų tepalų pristatymui bei situacijoms, kai negalima kelti jokio garso (reikia Martial weapons įgūdžio).',
+    counterHotspot: {
+      x: 70.8,
+      y: 77.5,
+      width: 4.8,
+      height: 6.5,
+      label: 'Vamzdelis',
+      labelAlign: 'top',
+      labelAbove: true,
+    },
   },
 
   // =========================================================================
@@ -275,6 +303,14 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
       '„Penkiasdešimt adatų už vieną auksiną — užteks visam sezonui. Tik saugok pirštus, jei ką nors ant galiukų užtepsi.“',
     whenToUse:
       'Šaudmenys pučiamajam vamzdeliui; ypač efektyvios suderinus su žolininkų nuodais ar užmigdančiais tepalais.',
+    counterHotspot: {
+      x: 83.2,
+      y: 80.5,
+      width: 3.8,
+      height: 8,
+      label: 'Adatos',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'sling-bullets',
@@ -341,6 +377,15 @@ export const ARCHERY_ITEMS: ArcheryItem[] = [
       '„Žemaitijos pelkėse rūkas rytais tirštas kaip pienas — be Lubje tavo brangaus totoriško lanko klijai per savaitę atšoks!“',
     whenToUse:
       'Ypač rekomenduojamas perkant Totorišką (raginį) lanką: leidžia žygiuoti per lietų su jau įtemptu lanku, pasiruošusiam staigiai pasalai.',
+    counterHotspot: {
+      x: 94.5,
+      y: 62.5,
+      width: 5,
+      height: 14,
+      label: 'Dėklas lankui',
+      labelAlign: 'center',
+      labelHAlign: 'right',
+    },
   },
 ];
 

@@ -139,10 +139,10 @@ export const SMITHY_ARMOR_PARTS_ITEMS: SmithyItem[] = [
       'Lankininkams, arbaletininkams, žvalgams ir sargybiniams, kuriems reikia patikimos galvos apsaugos neprarandant matomumo.',
     sceneHotspot: {
       x: 26.8,
-      y: 11,
-      width: 9,
-      height: 11.5,
-      label: 'Šlapas / Šalmai',
+      y: 14,
+      width: 4.3,
+      height: 9,
+      label: 'Šlapas',
       labelAlign: 'top',
     },
   },
@@ -197,6 +197,14 @@ export const SMITHY_ARMOR_PARTS_ITEMS: SmithyItem[] = [
       '„Kiekvienas karys žino: tarp šalmo ir antkrūtinio — pati pavojingiausia vieta. Grandininė barmica tą tarpą uždaro sandariai!“',
     whenToUse:
       'Kariams, raiteliams ir dvasininkams, kuriems reikia rimtos galvos ir kaklo apsaugos be uždaro antveidžio suvaržymų.',
+    sceneHotspot: {
+      x: 22,
+      y: 11,
+      width: 4.8,
+      height: 12.5,
+      label: 'Šolomas su barmica',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'part-helmet-bascinet',
@@ -219,6 +227,14 @@ export const SMITHY_ARMOR_PARTS_ITEMS: SmithyItem[] = [
       '„Brangus plienas — šimtas penkiasdešimt auksinių, bet net kryžiuočio ieties smaigalys nuo tokio antveidžio nuslysta lyg lietaus lašas.“',
     whenToUse:
       'Sunkiesiems kariams, paladinams ir bajorams, renkantiems pilną plokštinį komplektą arba ruošiantiems šalmą magiškam užkerėjimui.',
+    sceneHotspot: {
+      x: 31.2,
+      y: 12,
+      width: 4.6,
+      height: 12.5,
+      label: 'Bacinetas',
+      labelAlign: 'bottom',
+    },
   },
 
   // =========================================================================
@@ -245,6 +261,14 @@ export const SMITHY_ARMOR_PARTS_ITEMS: SmithyItem[] = [
       '„Trys auksinai — ir širdis bei šonkauliai jau apsaugoti, o rankos laisvos ir neišduoda nė garso!“',
     whenToUse:
       'Pačioje pradžioje su minimaliu biudžetu arba kaip tylus apatinis sluoksnis po metaliniu antkrūtiniu.',
+    sceneHotspot: {
+      x: 28.2,
+      y: 47.5,
+      width: 7.2,
+      height: 7.2,
+      label: 'Pošarvio liemenė',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'part-chest-leather',
@@ -319,6 +343,14 @@ export const SMITHY_ARMOR_PARTS_ITEMS: SmithyItem[] = [
       '„Daug lengvesnė už pilną kolčugą, o žiedai tie patys, rankomis kniedyti! Užsimeti apsiaustą ir net mieste nekrenti į akis.“',
     whenToUse:
       'Vidutinių šarvų veikėjams su ribotu biudžetu, norintiems tylios metalinės krūtinės apsaugos, arba pamažu renkantiems pilną kolčugą.',
+    sceneHotspot: {
+      x: 29.5,
+      y: 55,
+      width: 6.2,
+      height: 14.5,
+      label: 'Grandininė liemenė',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'part-chest-scale',
@@ -611,5 +643,13 @@ export const SMITHY_ARMOR_PARTS_ITEMS: SmithyItem[] = [
       '„Trys šimtai auksinių, bet kai tokie plieniniai antšlauniai užsegti — nei ietis, nei vilko nasrai, nei kryžiuočio kalavijas tavo kojų nepasieks.“',
     whenToUse:
       'Sunkiesiems kariams ir paladinams, perkantiems pilnus riterio šarvus dalimis (kartu su plienine kirasa, pirštinėmis ir bacinetu).',
+    sceneHotspot: {
+      x: 11,
+      y: 71.5,
+      width: 7.5,
+      height: 14,
+      label: 'Plieniniai antblauzdžiai',
+      labelAlign: 'top',
+    },
   },
 ];

@@ -28,7 +28,7 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       width: 11,
       height: 7.5,
       label: 'Žiedų dėklas',
-      labelAlign: 'top',
+      labelAlign: 'bottom',
     },
   },
   {
@@ -148,6 +148,14 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       '„Tokias ant riešo nešioja vyrai, kurie nebijo nei kryžiuočio ieties, nei lokio nagų. Sunkus, grynas sidabras.“',
     whenToUse:
       'Kariams, barbarams ir bajorams statusui pabrėžti arba kaip vertinga atsarginė valiuta ant rankos.',
+    sceneHotspot: {
+      x: 76.5,
+      y: 45.5,
+      width: 14.5,
+      height: 8.5,
+      label: 'Sidabrinės apyrankės',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'leather-tooth-bracelet',
@@ -229,12 +237,12 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
     whenToUse:
       'Puošmenai dvaro priėmimuose, dovanai arba kaip kultūrinė veikėjo detalė.',
     sceneHotspot: {
-      x: 76.5,
-      y: 55,
-      width: 14.5,
-      height: 14,
-      label: 'Auskarai ir pakabukai',
-      labelAlign: 'center',
+      x: 85.5,
+      y: 56.5,
+      width: 5.5,
+      height: 13,
+      label: 'Lunulės (Auskarai)',
+      labelAlign: 'bottom',
     },
   },
   {
@@ -255,6 +263,14 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       '„Kaip Jūratės ašaros! Kiekvienas lašas lygiai nušlifuotas, kad saulė kiaurai šviestų.“',
     whenToUse:
       'Prabangiai dovanai, puotoms arba turtingiems personažams.',
+    sceneHotspot: {
+      x: 35,
+      y: 58,
+      width: 6.5,
+      height: 7.5,
+      label: 'Gintaro auskarai',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'brass-chime-earrings',
@@ -363,6 +379,14 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       '„Žalvarinė — geram kariui, o sidabrinė — tikram bajorui ar kunigaikščio dvariškiui! Sunkiai guli ant pečių, bet pagarba dar sunkesnė.“',
     whenToUse:
       'Statusui pabrėžti derybose su bajorais, iškilmėms arba kaip prestižinis apdovanojimas.',
+    sceneHotspot: {
+      x: 63.5,
+      y: 51,
+      width: 5.5,
+      height: 6.2,
+      label: 'Antkaklė',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'wolf-fang-talisman',
@@ -401,6 +425,14 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       '„Nešlifuotas gintaras stipriausiai laiko magiją — kai priglaudi prie širdies, net žaibo kibirkštį gali pajusti.“',
     whenToUse:
       'Sorcerer, Warlock ir Wizard veikėjams kaip patogus kaklo burtų laidininkas, kurio nepamesi mūšyje.',
+    sceneHotspot: {
+      x: 80.8,
+      y: 56,
+      width: 4.6,
+      height: 12,
+      label: 'Gintaro pakabukas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'silver-locket',
@@ -559,6 +591,14 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       '„Pelkių karštinė, nemirėlių užkratas ar miesto maras — kol žaltys ant krūtinės, jokia liga tavęs neįveiks.“',
     whenToUse:
       'Žygiams į užkrėstas pelkes, kovoms prieš nemirėlius (pvz., mumijas, maro padarus) arba gydytojams.',
+    sceneHotspot: {
+      x: 76.5,
+      y: 55.5,
+      width: 4.3,
+      height: 11.5,
+      label: 'Žalčio talismanas',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'ring-of-warmth',
@@ -577,6 +617,14 @@ export const MAGIC_SHOP_JEWELRY_ITEMS: MagicShopItem[] = [
       '„Pūga, ledinis vanduo ar šalčio pabaisos kvėpavimas — Gabijos šiluma pusę šalčio žalos tiesiog ištirpdo.“',
     whenToUse:
       'Žiemos žygiams, kalnų ekspedicijoms ir kovoms prieš šalčio magiją ar ledo pabaisas.',
+    sceneHotspot: {
+      x: 63.5,
+      y: 64,
+      width: 6.5,
+      height: 8.5,
+      label: 'Šilumos žiedas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'brooch-of-shielding',

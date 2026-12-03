@@ -154,6 +154,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Du denarai — pigiau nei duonos kepalas! Tik nemėtyk ant akmenų, nes molis kalavijui ne draugas.“',
     whenToUse:
       'Patogu stovyklavietėje, vežime ar smuklėje didesniam kiekiui vandens, alaus ar sėmenų aliejaus gabenti.',
+    sceneHotspot: {
+      x: 59,
+      y: 27.5,
+      width: 4.5,
+      height: 8.5,
+      label: 'Molinis ąsotis',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'flask-or-tankard',
@@ -172,6 +180,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Geras bokalas praverčia ir prie laužo, ir užeigoje — o plokščią gertuvę patogu už diržo užsikišti stipresniam lašui.“',
     whenToUse:
       'Kasdieniams gėrimams, nedidelėms skysčių porcijoms arba kaip paprasta talpa aliejui ir nuovirams.',
+    sceneHotspot: {
+      x: 6.5,
+      y: 78,
+      width: 4.5,
+      height: 8,
+      label: 'Bokalas',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'vial',
@@ -190,6 +206,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Jei susidursi su pelkių gyvate ar rasi žynės viralą — be sandaraus buteliuko nė lašo neparsineši.“',
     whenToUse:
       'Nepakeičiamas alchemikams, žolininkams, šnipams (nuodams) ir visiems, renkantiems retus skysčius ar eliksyrus.',
+    sceneHotspot: {
+      x: 63.5,
+      y: 27.5,
+      width: 6,
+      height: 8,
+      label: 'Raginis buteliukas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'glass-bottle',
@@ -209,11 +233,12 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
     whenToUse:
       'Kai reikia matyti skysčio spalvą, laikyti vyną, eliksyrus, alchemijos tirpalus arba siųsti žinutę upe.',
     sceneHotspot: {
-      x: 78,
-      y: 51,
-      width: 9,
-      height: 16,
+      x: 78.2,
+      y: 52.5,
+      width: 6.5,
+      height: 14.5,
       label: 'Hanzos stiklo buteliai',
+      labelAlign: 'center',
     },
   },
   {
@@ -239,6 +264,7 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       width: 6.5,
       height: 10,
       label: 'Geležinis katilas',
+      labelAlign: 'top',
     },
   },
   {
@@ -258,6 +284,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Vos du grašiai, o nereikės košės iš saujos srėbti. Susideda gražiai ir beveik nieko nesveria.“',
     whenToUse:
       'Asmeniniam valgymui ir maisto pašildymui žygiuose, kai grupė nesineša sunkaus geležinio katilo.',
+    sceneHotspot: {
+      x: 71.2,
+      y: 61.5,
+      width: 5,
+      height: 6.5,
+      label: 'Dubuo ir šaukštas',
+      labelAlign: 'bottom',
+    },
   },
 
   // =========================================================================
@@ -306,6 +340,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Skaitymui prie palapinės ar slaptam ženklui lange — geriau nei deglas, nes neišduoda iš pusės mylios.“',
     whenToUse:
       'Slaptam apšvietimui, ritualams, laiko matavimui (1 valanda), antspaudų vaškui lydyti ir skersvėjams požemiuose tikrinti.',
+    sceneHotspot: {
+      x: 79,
+      y: 25.5,
+      width: 6,
+      height: 8,
+      label: 'Vaško žvakės',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'tinderbox',
@@ -324,6 +366,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Kokia nauda iš dešimties deglų, jei neturi kuo jų uždegti? Laikyk skiltuvę sausai užantyje — tai pirmoji keliautojo taisyklė.“',
     whenToUse:
       'Privalomas įrankis ugniai įkurti, jei grupėje nėra burtininko su ugnies burtais (arba nenorima atskleisti magijos).',
+    sceneHotspot: {
+      x: 50.5,
+      y: 92,
+      width: 5.5,
+      height: 7.5,
+      label: 'Skiltuvė',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'lamp',
@@ -348,6 +398,7 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       width: 5,
       height: 12,
       label: 'Lajaus lempa',
+      labelAlign: 'top',
     },
   },
   {
@@ -367,6 +418,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Ir lempai, ir girgždančioms durims sutepti, o jei į akis puola trolis — aptaškai aliejumi ir brūkšteli deglu!“',
     whenToUse:
       'Kuras lempoms, durų vyriams nutildyti, taip pat itin efektyvus taktinis kovos derinys su ugnies burtais ar deglu.',
+    sceneHotspot: {
+      x: 74.8,
+      y: 37.5,
+      width: 6.2,
+      height: 8.5,
+      label: 'Sėmenų aliejus',
+      labelAlign: 'bottom',
+    },
   },
 
   // =========================================================================
@@ -395,6 +454,7 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       width: 12,
       height: 12,
       label: 'Kailinis guolis',
+      labelAlign: 'bottom',
     },
   },
   {
@@ -414,6 +474,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Tikra kaimo vilna — vėjas nepraėina, o prireikus ir laužo kibirkštį uždengsi, ir sužeistą draugą ant karties parneši.“',
     whenToUse:
       'Šaltoms naktims, sargybai, stovyklos užmaskavimui ar greitam ugnies gesinimui.',
+    sceneHotspot: {
+      x: 28,
+      y: 54.5,
+      width: 8.5,
+      height: 9.5,
+      label: 'Vilnonė gūnia',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'tent-two-person',
@@ -475,6 +543,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Mūsų drevininkai su tokiu geiniu į aukščiausias pušis medaus kopinėti lipa — o tau padės ant pilies sienos ar skardžio nesusitrenkti!“',
     whenToUse:
       'Kopiant į stačius šlaitus, piliakalnius, bokštų sienas ar leidžiantis į gilius požemių tarpeklius, kad kritimas nebūtų mirtinas.',
+    sceneHotspot: {
+      x: 32,
+      y: 37,
+      width: 6.5,
+      height: 15,
+      label: 'Kopimo įrankiai',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'grappling-hook',
@@ -496,9 +572,10 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
     sceneHotspot: {
       x: 63.5,
       y: 10,
-      width: 9,
-      height: 19,
-      label: 'Geležinis kablys „Katė“',
+      width: 5.5,
+      height: 17,
+      label: 'Kablys „Katė“',
+      labelAlign: 'top',
     },
   },
   {
@@ -594,6 +671,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Jei užrakto atrakinti nepavyksta, dalba randa savo raktą — tik tylu tikrai nebus!“',
     whenToUse:
       'Užstrigusioms ar užrakintoms durims, skrynioms, grotoms ir sunkioms akmeninėms plokštėms atplėšti.',
+    sceneHotspot: {
+      x: 41.2,
+      y: 46.5,
+      width: 5.5,
+      height: 11,
+      label: 'Laužtuvas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'hammer',
@@ -673,6 +758,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Lobių ieškotojai visada juokiasi iš kastuvo, kol neprieina užkasto pilkapio ar neįklimpsta vežimas.“',
     whenToUse:
       'Kasimui, stovyklos grioviams nuo lietaus, žemės pylimams ir užkastiems daiktams atkasti.',
+    sceneHotspot: {
+      x: 55.5,
+      y: 53,
+      width: 3.8,
+      height: 20.5,
+      label: 'Kastuvas',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'piton',
@@ -709,6 +802,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Dešimt tokių vinių — ir jokia sklendė nebaisi. Įkalei po akmeninėmis durimis, ir spąstai tavęs viduje neuždarys.“',
     whenToUse:
       'Durims užfiksuoti (atidarytoms arba uždarytoms), laikinoms barikadoms ir tvirtinimams požemiuose.',
+    sceneHotspot: {
+      x: 13,
+      y: 90,
+      width: 8,
+      height: 9.5,
+      label: 'Kaltinės vinys',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'chain-10ft',
@@ -727,6 +828,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Virvę galima perpjauti ar sudeginti, o šitą grandinę tik milžinas su DC 20 jėga benutrauks.“',
     whenToUse:
       'Vartams ir skrynioms surakinti (kartu su spyna), stipriems belaisviams laikyti, ugniai atspariam kėlimui.',
+    sceneHotspot: {
+      x: 69.5,
+      y: 6.5,
+      width: 4.5,
+      height: 21,
+      label: 'Grandinė',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'lock',
@@ -835,6 +944,15 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Penki denarai — o kiek pirštų ir galvų išsaugojo! Pelkėje be karties nė žingsnio, o požemyje ja baksnok kiekvieną plytelę.“',
     whenToUse:
       'Privalomas įrankis pavojinguose požemiuose spąstams tikrinti ir Žemaitijos pelkių takams (kūlgrindoms) apčiuopti.',
+    sceneHotspot: {
+      x: 93.5,
+      y: 62,
+      width: 5.5,
+      height: 24,
+      label: 'Uosinė kartis',
+      labelAlign: 'top',
+      labelHAlign: 'right',
+    },
   },
   {
     id: 'ladder-10ft',
@@ -896,6 +1014,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Prijunk prie žvejybos valo aplink palapinę — ir koks nors sėlinantis vagis pats sau paskambins!“',
     whenToUse:
       'Stovyklos aliarmui su virvele, dėmesiui nukreipti arba signalams perduoti.',
+    sceneHotspot: {
+      x: 44.5,
+      y: 91.5,
+      width: 4.2,
+      height: 8,
+      label: 'Skambutis',
+      labelAlign: 'center',
+    },
   },
 
   // =========================================================================
@@ -918,6 +1044,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Kainuoja grašį už lapą, bet net sušlapęs nesubyra — kunigaikščio raštininkai tik ant tokio rašo!“',
     whenToUse:
       'Žemėlapiams braižyti, svarbiems laiškams, sutartims ir kelionės dienoraščiui rašyti.',
+    sceneHotspot: {
+      x: 25,
+      y: 87,
+      width: 10.5,
+      height: 12,
+      label: 'Pergamentas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'ink-pen',
@@ -937,11 +1071,12 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
     whenToUse:
       'Kiekvienam raštingam veikėjui, burtininkui (Wizard), dainiui ar pirkliui kartu su rašalu ir pergamentu.',
     sceneHotspot: {
-      x: 66.5,
-      y: 76,
-      width: 8,
-      height: 12,
-      label: 'Plunksna ir rašalas',
+      x: 68.5,
+      y: 76.5,
+      width: 6,
+      height: 12.5,
+      label: 'Žąsies plunksna',
+      labelAlign: 'top',
       labelAbove: true,
     },
   },
@@ -962,6 +1097,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Brangu, žinau — visa kapa už buteliuką! Bet šitas rašalas įsigeria į pergamentą amžinai, jo nei lietus, nei klastotojas nenuplaus.“',
     whenToUse:
       'Oficialiems dokumentams, žemėlapiams, sutartims ir kronikoms rašyti.',
+    sceneHotspot: {
+      x: 66.8,
+      y: 89.5,
+      width: 5,
+      height: 9.5,
+      label: 'Rašalas',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'sealing-wax',
@@ -1060,6 +1203,15 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Giliai po žeme nei saulės, nei gaidžio giedojimo — o šitas stiklo stebuklas tiksliai pasakys, kada baigiasi valanda ar burto galia.“',
     whenToUse:
       'Požemiuose laikui sekti, sargybos pamainoms tiksliai dalinti, alchemijos virimui ir burtų trukmei skaičiuoti.',
+    sceneHotspot: {
+      x: 36,
+      y: 82,
+      width: 4.8,
+      height: 14,
+      label: 'Smėlio laikrodis',
+      labelAlign: 'top',
+      labelAbove: true,
+    },
   },
   {
     id: 'magnifying-glass',
@@ -1096,5 +1248,14 @@ export const GENERAL_SHOP_ITEMS: GeneralShopItem[] = [
       '„Šimtas sidabro kapų! Tokį daiktą tik kunigaikščiai ir didžiųjų laivų kapitonai įperka — užlipęs į pušies viršūnę pamatysi kryžiuočių vėliavas dar už mylios!“',
     whenToUse:
       'Tolimai žvalgybai nuo piliakalnių, bokštų ar medžių, stebint priešo stovyklas ir laivus saugiu atstumu.',
+    sceneHotspot: {
+      x: 40.5,
+      y: 88,
+      width: 8.2,
+      height: 6,
+      label: 'Žiūronas',
+      labelAlign: 'top',
+      labelAbove: true,
+    },
   },
 ];

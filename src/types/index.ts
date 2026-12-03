@@ -72,6 +72,9 @@ export interface ShopItem {
     width: number;
     height: number;
     label: string;
+    labelAlign?: 'top' | 'center' | 'bottom';
+    labelHAlign?: 'left' | 'center' | 'right';
+    labelAbove?: boolean;
   };
 }
 
@@ -253,6 +256,8 @@ export interface ArcheryItem {
     width: number;
     height: number;
     label: string;
+    labelAlign?: 'top' | 'center' | 'bottom';
+    labelHAlign?: 'left' | 'center' | 'right';
     labelAbove?: boolean;
   };
 }
@@ -319,6 +324,9 @@ export interface SaddlerItem {
     width: number;
     height: number;
     label: string;
+    labelAlign?: 'top' | 'center' | 'bottom';
+    labelHAlign?: 'left' | 'center' | 'right';
+    labelAbove?: boolean;
   };
 }
 
@@ -368,6 +376,8 @@ export interface GeneralShopItem {
     width: number;
     height: number;
     label: string;
+    labelAlign?: 'top' | 'center' | 'bottom';
+    labelHAlign?: 'left' | 'center' | 'right';
     labelAbove?: boolean;
   };
 }

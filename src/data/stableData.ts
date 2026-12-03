@@ -230,6 +230,14 @@ export const SADDLER_ITEMS: SaddlerItem[] = [
       '„Oda gerai degutuota — net jei per liūtį ar brastą josi, duona, žemėlapiai ir parakas liks sausi!“',
     whenToUse:
       'Puikus priedas prie bet kurio balno, leidžiantis atlaisvinti savo veikėjo kuprinę ir neštis daugiau kelionės atsargų.',
+    sceneHotspot: {
+      x: 84,
+      y: 65.5,
+      width: 7.5,
+      height: 9,
+      label: 'Balnakrepšiai',
+      labelAlign: 'top',
+    },
   },
 
   // 2. Žirgo šarvai ir gūnios (Barding)

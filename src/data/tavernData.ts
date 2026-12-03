@@ -47,6 +47,14 @@ export const TAVERN_ITEMS: ShopItem[] = [
       '„Štai čia tai tikras žemaičio maistas! Po tokio dubens ir malkas kapoti, ir su vilkais miške galynėtis gali.“',
     whenToUse:
       'Kasdienis pasirinkimas paprastiems samdiniams ir keliautojams — nebrangu, sotu ir padeda lengviau susidraugauti su vietiniais valstiečiais.',
+    counterHotspot: {
+      x: 21,
+      y: 21,
+      width: 11,
+      height: 12,
+      label: 'Valstiečių vakarienė',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'meal-modest',
@@ -144,6 +152,15 @@ export const TAVERN_ITEMS: ShopItem[] = [
       '„Imkite visą ąsotį ant stalo — ir pigiau išeis, ir nereikės kas penkias minutes manęs šaukti, kol žemėlapius nagrinėjate!“',
     whenToUse:
       'Kai visa grupė susėda planuoti žygio arba nori pavaišinti visą stalą nebijodama ryte pabusti skaudančia galva.',
+    counterHotspot: {
+      x: 0.5,
+      y: 71,
+      width: 9,
+      height: 10,
+      label: 'Medaus giros ąsotis',
+      labelAlign: 'top',
+      labelHAlign: 'left',
+    },
   },
   {
     id: 'drink-wine-common',
@@ -160,6 +177,14 @@ export const TAVERN_ITEMS: ShopItem[] = [
       '„Saldus kaip vasaros vakaras! Jei alus per kartus, šitas midus sušildys iki pat pirštų galiukų.“',
     whenToUse:
       'Tinka vaišinti išrankesnius pašnekovus, žiniuonius ar šventikus.',
+    counterHotspot: {
+      x: 11,
+      y: 31.5,
+      width: 7.5,
+      height: 11.5,
+      label: 'Smuklės midus',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'drink-wine-fine',
@@ -289,6 +314,14 @@ export const TAVERN_ITEMS: ShopItem[] = [
       '„Prie krosnies kaulus iššildysi, tik jei kas naktį knarkia — ant manęs nepyk!“',
     whenToUse:
       'Geras pasirinkimas norint nugirsti vėlyvus lankytojų pokalbius arba stebėti, kas naktį įeina į smuklę.',
+    counterHotspot: {
+      x: 29.5,
+      y: 49,
+      width: 9.5,
+      height: 10,
+      label: 'Guolis prie krosnies',
+      labelAlign: 'center',
+    },
   },
   {
     id: 'lodging-modest',
@@ -306,6 +339,14 @@ export const TAVERN_ITEMS: ShopItem[] = [
       '„Švarūs šiaudai, minkštas čiužinys — atsigulsi kaip akmuo, atsikelsi kaip jaunas erelis!“',
     whenToUse:
       'Standartinė patogi nakvynė nuotykių ieškotojams po sunkios kovos dienos.',
+    counterHotspot: {
+      x: 41.5,
+      y: 26,
+      width: 7.5,
+      height: 18,
+      label: 'Kambariai viršuje',
+      labelAlign: 'top',
+    },
   },
   {
     id: 'lodging-comfortable',
@@ -347,6 +388,14 @@ export const TAVERN_ITEMS: ShopItem[] = [
       '„Čia apsistoja tik didikai ir žemaičių seniūnai. Skrynia su dviem spynomis — net pats velnias neatrakins!“',
     whenToUse:
       'Kai nešiojatės itin vertingas relikvijas ar dokumentus ir norite visiško saugumo.',
+    counterHotspot: {
+      x: 43.5,
+      y: 46.5,
+      width: 6.5,
+      height: 11.5,
+      label: 'Bajorų skrynia',
+      labelAlign: 'bottom',
+    },
   },
   {
     id: 'lodging-bath',
