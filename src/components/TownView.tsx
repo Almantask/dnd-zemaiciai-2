@@ -69,6 +69,8 @@ export const TownView: React.FC<TownViewProps> = ({ onSelectPlace }) => {
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/town.jpg`}
       imageAlt="Žemaitijos miestelis"
+      loadingTitle="Žemaitijos miestelis"
+      loadingSubtitle="Sklaidosi rytinis rūkas…"
       aspectRatio={2752 / 1536}
       initialScrollRatio={0.48}
       vignetteBackground="radial-gradient(circle at center, transparent 60%, rgba(12, 10, 9, 0.65) 100%)"

@@ -92,6 +92,8 @@ export const StableView: React.FC<StableViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/stable.jpg`}
       imageAlt="Arklidžių vidus"
+      loadingTitle="Arklidės"
+      loadingSubtitle="Atveriami arklidžių vartai…"
       aspectRatio={1024 / 571}
       initialScrollRatio={0.55}
       vignetteBackground="radial-gradient(circle at center, transparent 56%, rgba(12, 10, 9, 0.72) 100%)"

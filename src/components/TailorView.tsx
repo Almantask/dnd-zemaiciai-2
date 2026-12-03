@@ -130,6 +130,8 @@ export const TailorView: React.FC<TailorViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/tailor.jpg`}
       imageAlt="Odadirbio ir siuvėjo dirbtuvė"
+      loadingTitle="Siuvėjo dirbtuvė"
+      loadingSubtitle="Atveriamos dirbtuvės durys…"
       aspectRatio={1024 / 571}
       initialScrollRatio={0.5}
       vignetteBackground="radial-gradient(circle at center, transparent 56%, rgba(12, 10, 9, 0.72) 100%)"

@@ -92,6 +92,8 @@ export const ArcheryView: React.FC<ArcheryViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/archery.jpg`}
       imageAlt="Žemaitijos šaudykla ir lankininko dirbtuvė"
+      loadingTitle="Šaudykla"
+      loadingSubtitle="Įtempiamas lankas…"
       aspectRatio={1376 / 768}
       initialScrollRatio={0.55}
       vignetteBackground="radial-gradient(circle at center, transparent 58%, rgba(12, 10, 9, 0.65) 100%)"

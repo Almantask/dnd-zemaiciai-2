@@ -171,6 +171,8 @@ export const MagicShopView: React.FC<MagicShopViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/magic-shop.jpg`}
       imageAlt="Magijos ir žolelių parduotuvė"
+      loadingTitle="Magijos krautuvė"
+      loadingSubtitle="Bunda senieji burtai…"
       aspectRatio={1024 / 571}
       initialScrollRatio={0.5}
       vignetteBackground="radial-gradient(circle at center, transparent 54%, rgba(12, 10, 14, 0.74) 100%)"

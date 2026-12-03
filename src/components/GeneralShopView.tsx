@@ -128,6 +128,8 @@ export const GeneralShopView: React.FC<GeneralShopViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/general-shop.jpg`}
       imageAlt="Svirnas — Pirklio klėtis"
+      loadingTitle="Svirnas · Pirklio klėtis"
+      loadingSubtitle="Atkeliamos klėties durys…"
       aspectRatio={1024 / 571}
       initialScrollRatio={0.55}
       vignetteBackground="radial-gradient(circle at center, transparent 56%, rgba(12, 10, 9, 0.7) 100%)"

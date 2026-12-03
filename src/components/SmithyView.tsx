@@ -199,6 +199,8 @@ export const SmithyView: React.FC<SmithyViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/smithy.jpg`}
       imageAlt="Baltų Kalvė — ginklų, šarvų ir magiškų relikvijų krautuvė"
+      loadingTitle="Kalvė"
+      loadingSubtitle="Įžiebiama žaizdro ugnis…"
       aspectRatio={1024 / 571}
       initialScrollRatio={0.5}
       vignetteBackground="radial-gradient(circle at center, transparent 54%, rgba(12, 10, 9, 0.74) 100%)"

@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { ArrowLeft, ExternalLink, Flame, Loader2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, ExternalLink, Flame } from 'lucide-react';
+import { MagicLoadingScreen } from './MagicLoadingScreen';
 
 interface AlkaViewProps {
   onExit: () => void;
@@ -8,7 +9,8 @@ interface AlkaViewProps {
 const BALTIC_GODS_URL = 'https://baltic-gods.lt/';
 
 export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
-  const [isLoading, setIsLoading] = useState(true);
+  const [loadPhase, setLoadPhase] = useState<'loading' | 'revealing' | 'ready'>('loading');
+  const timerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -17,8 +19,20 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
       }
     };
     window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      if (timerRef.current !== null) {
+        window.clearTimeout(timerRef.current);
+      }
+    };
   }, [onExit]);
+
+  const handleIframeLoad = () => {
+    setLoadPhase('revealing');
+    timerRef.current = window.setTimeout(() => {
+      setLoadPhase('ready');
+    }, 780);
+  };
 
   return (
     <div className="relative w-screen h-dvh-safe flex flex-col bg-[#15120f] text-amber-100 overflow-hidden">
@@ -56,22 +70,39 @@ export const AlkaView: React.FC<AlkaViewProps> = ({ onExit }) => {
         </div>
       </header>
 
-      {/* Embedded Full-Area Iframe */}
-      <div className="relative flex-1 w-full h-full bg-stone-950">
-        {isLoading && (
-          <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-[#15120f] text-amber-200/90">
-            <Loader2 className="w-7 h-7 text-amber-400 animate-spin" />
-            <span className="font-readable text-sm">Kraunama baltic-gods.lt…</span>
-          </div>
+      {/* Embedded Full-Area Iframe with Iris Portal reveal */}
+      <div className="relative flex-1 w-full h-full bg-stone-950 overflow-hidden">
+        {loadPhase !== 'ready' && (
+          <div className="magic-loader-backdrop pointer-events-none absolute inset-0 z-0" />
         )}
 
-        <iframe
-          src={BALTIC_GODS_URL}
-          title="Alka — Baltų dievai (baltic-gods.lt)"
-          onLoad={() => setIsLoading(false)}
-          className="w-full h-full border-0 bg-stone-950"
-          allow="fullscreen"
-        />
+        <div
+          className={`relative w-full h-full z-10 ${
+            loadPhase === 'ready'
+              ? ''
+              : `magic-iris-scene ${
+                  loadPhase === 'revealing' ? 'magic-iris-open' : 'magic-iris-closed'
+                }`
+          }`}
+        >
+          <iframe
+            src={BALTIC_GODS_URL}
+            title="Alka — Baltų dievai (baltic-gods.lt)"
+            onLoad={handleIframeLoad}
+            className="w-full h-full border-0 bg-stone-950"
+            allow="fullscreen"
+          />
+        </div>
+
+        {loadPhase !== 'ready' && (
+          <MagicLoadingScreen
+            title="Alka · Baltų dievai"
+            subtitle="Kraunama baltic-gods.lt…"
+            isRevealing={loadPhase === 'revealing'}
+            transparentBackdrop
+            className="z-20"
+          />
+        )}
       </div>
     </div>
   );

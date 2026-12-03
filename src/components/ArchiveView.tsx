@@ -807,6 +807,8 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/archive.jpg`}
       imageAlt="Archyvo vidus"
+      loadingTitle="Archyvas"
+      loadingSubtitle="Atverčiami senieji metraščiai…"
       aspectRatio={2752 / 1536}
       initialScrollRatio={0.5}
       vignetteBackground="radial-gradient(circle at center, transparent 58%, rgba(12, 10, 9, 0.72) 100%)"

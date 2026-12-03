@@ -87,6 +87,8 @@ export const TavernView: React.FC<TavernViewProps> = ({
     <PanoramicScene
       imageSrc={`${import.meta.env.BASE_URL}images/tavern.jpg`}
       imageAlt="Smuklės vidus"
+      loadingTitle="Smuklė „Juodasis Lokys“"
+      loadingSubtitle="Atveriamos smuklės durys…"
       aspectRatio={1024 / 571}
       initialScrollRatio={0.42}
       vignetteBackground="radial-gradient(circle at center, transparent 55%, rgba(12, 10, 9, 0.7) 100%)"
