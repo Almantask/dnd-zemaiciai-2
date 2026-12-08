@@ -157,11 +157,7 @@ export const App: React.FC = () => {
           />
         )}
         {currentPlace === 'character_creation' && (
-          <CharacterCreationView
-            onExit={handleExitToTown}
-            subPath={route.segments}
-            onNavigateSubPath={navigateSubPath}
-          />
+          <CharacterCreationView onExit={handleExitToTown} />
         )}
         {currentPlace === 'alka' && <AlkaView onExit={handleExitToTown} />}
         {currentPlace === 'stable' && (
